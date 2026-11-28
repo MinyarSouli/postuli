@@ -3,6 +3,7 @@ package com.postuli.backend.common;
 import java.util.stream.Collectors;
 
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.http.converter.HttpMessageNotReadableException;
@@ -88,6 +89,22 @@ public class GlobalExceptionHandler {
 	@ExceptionHandler(ConflitException.class)
 	public ResponseEntity<ApiError> handleConflit(ConflitException ex) {
 		return build(HttpStatus.CONFLICT, "CONFLIT", ex.getMessage());
+	}
+
+	/** Demande correcte sur la forme, mais contraire à une règle métier (offre fermée, statut interdit...). */
+	@ExceptionHandler(RegleMetierException.class)
+	public ResponseEntity<ApiError> handleRegleMetier(RegleMetierException ex) {
+		return build(HttpStatus.UNPROCESSABLE_CONTENT, "REGLE_METIER", ex.getMessage());
+	}
+
+	/**
+	 * Filet de sécurité : une contrainte de la base (ex. candidature unique par offre) refuse l'écriture,
+	 * par exemple quand deux requêtes identiques arrivent en même temps.
+	 */
+	@ExceptionHandler(DataIntegrityViolationException.class)
+	public ResponseEntity<ApiError> handleIntegrite(DataIntegrityViolationException ex) {
+		log.warn("Contrainte de la base violée : {}", ex.getMostSpecificCause().getMessage());
+		return build(HttpStatus.CONFLICT, "CONFLIT", "Cette donnée existe déjà.");
 	}
 
 	/**

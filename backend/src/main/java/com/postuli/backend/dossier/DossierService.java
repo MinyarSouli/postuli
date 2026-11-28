@@ -1,5 +1,7 @@
 package com.postuli.backend.dossier;
 
+import java.util.Optional;
+
 import com.postuli.backend.dossier.dto.DossierDto;
 import com.postuli.backend.dossier.dto.DossierRequestDto;
 import com.postuli.backend.dossier.mapper.DossierMapper;
@@ -24,8 +26,12 @@ public class DossierService {
 
 	/** Dossier de l'étudiante ; s'il n'existe pas encore, un dossier vide (id null, version 0), sans rien écrire en base. */
 	public DossierDto getDossier(Long etudiantId) {
-		Dossier dossier = dossierRepository.findByEtudiantId(etudiantId).orElseGet(Dossier::new);
-		return toDto(dossier);
+		return trouverDossier(etudiantId).orElseGet(() -> toDto(new Dossier()));
+	}
+
+	/** Dossier déjà enregistré en base (vide si l'étudiante n'a encore rien enregistré) ; sert au snapshot des candidatures. */
+	public Optional<DossierDto> trouverDossier(Long etudiantId) {
+		return dossierRepository.findByEtudiantId(etudiantId).map(this::toDto);
 	}
 
 	/**
