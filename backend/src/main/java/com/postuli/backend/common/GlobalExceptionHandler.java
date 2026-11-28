@@ -10,6 +10,7 @@ import org.springframework.web.HttpRequestMethodNotSupportedException;
 import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
+import org.springframework.web.method.annotation.MethodArgumentTypeMismatchException;
 import org.springframework.web.servlet.resource.NoResourceFoundException;
 
 /**
@@ -33,6 +34,19 @@ public class GlobalExceptionHandler {
 	@ExceptionHandler(HttpMessageNotReadableException.class)
 	public ResponseEntity<ApiError> handleUnreadable(HttpMessageNotReadableException ex) {
 		return build(HttpStatus.BAD_REQUEST, "VALIDATION_ERROR", "Le corps de la requête est illisible ou mal formé.");
+	}
+
+	/** Un paramètre d'URL n'a pas le bon type (ex. ?type=LICENCE, ou /offres/abc au lieu d'un nombre). */
+	@ExceptionHandler(MethodArgumentTypeMismatchException.class)
+	public ResponseEntity<ApiError> handleTypeMismatch(MethodArgumentTypeMismatchException ex) {
+		return build(HttpStatus.BAD_REQUEST, "VALIDATION_ERROR",
+				"Valeur invalide pour le paramètre « " + ex.getName() + " » : " + ex.getValue() + ".");
+	}
+
+	/** Une ressource demandée (offre, document...) n'existe pas. */
+	@ExceptionHandler(RessourceIntrouvableException.class)
+	public ResponseEntity<ApiError> handleRessourceIntrouvable(RessourceIntrouvableException ex) {
+		return build(HttpStatus.NOT_FOUND, "INTROUVABLE", ex.getMessage());
 	}
 
 	/** Aucune route ne correspond à l'URL demandée. */
