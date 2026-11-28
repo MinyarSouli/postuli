@@ -8,6 +8,12 @@ spring:
   jpa:
     # Les requêtes SQL se font uniquement dans les services, jamais pendant l'écriture du JSON
     open-in-view: false
+  servlet:
+    multipart:
+      # Documents du dossier : 5 Mo maximum par fichier (section 10 du cahier des charges)
+      max-file-size: 5MB
+      # Le fichier et le champ « type » ensemble
+      max-request-size: 6MB
 
 server:
   port: 8080
@@ -23,3 +29,6 @@ postuli:
     email: admin@postuli.tn
     # Lu dans la variable d'environnement ADMIN_PASSWORD ; vide = compte non créé
     password: ${ADMIN_PASSWORD:}
+  storage:
+    # Dossier où sont écrits les documents téléversés (relatif au dossier de lancement, ignoré par Git)
+    dir: ./uploads

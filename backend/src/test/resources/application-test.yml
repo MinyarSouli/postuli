@@ -16,3 +16,6 @@ postuli:
   admin:
     # Pas de compte administrateur créé automatiquement pendant les tests
     password: ""
+  storage:
+    # Fichiers écrits par les tests : dans target/, effacé par « mvnw clean » et ignoré par Git
+    dir: target/test-uploads

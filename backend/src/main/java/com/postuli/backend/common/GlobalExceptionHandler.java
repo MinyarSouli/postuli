@@ -11,9 +11,13 @@ import org.springframework.security.authentication.BadCredentialsException;
 import org.springframework.security.core.AuthenticationException;
 import org.springframework.web.HttpRequestMethodNotSupportedException;
 import org.springframework.web.bind.MethodArgumentNotValidException;
+import org.springframework.web.bind.MissingServletRequestParameterException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
 import org.springframework.web.method.annotation.MethodArgumentTypeMismatchException;
+import org.springframework.web.multipart.MaxUploadSizeExceededException;
+import org.springframework.web.multipart.MultipartException;
+import org.springframework.web.multipart.support.MissingServletRequestPartException;
 import org.springframework.web.servlet.resource.NoResourceFoundException;
 
 /**
@@ -44,6 +48,34 @@ public class GlobalExceptionHandler {
 	public ResponseEntity<ApiError> handleTypeMismatch(MethodArgumentTypeMismatchException ex) {
 		return build(HttpStatus.BAD_REQUEST, "VALIDATION_ERROR",
 				"Valeur invalide pour le paramètre « " + ex.getName() + " » : " + ex.getValue() + ".");
+	}
+
+	/** Un paramètre obligatoire manque : champ « type » ou partie « fichier » d'un téléversement. */
+	@ExceptionHandler({MissingServletRequestParameterException.class, MissingServletRequestPartException.class})
+	public ResponseEntity<ApiError> handleParametreManquant(Exception ex) {
+		String nom = ex instanceof MissingServletRequestParameterException parametre
+				? parametre.getParameterName()
+				: ((MissingServletRequestPartException) ex).getRequestPartName();
+		return build(HttpStatus.BAD_REQUEST, "VALIDATION_ERROR", "Le paramètre « " + nom + " » est obligatoire.");
+	}
+
+	/** Fichier téléversé refusé par le service : vide, trop gros ou format non accepté pour ce type de pièce. */
+	@ExceptionHandler(FichierInvalideException.class)
+	public ResponseEntity<ApiError> handleFichierInvalide(FichierInvalideException ex) {
+		return build(HttpStatus.BAD_REQUEST, "FICHIER_INVALIDE", ex.getMessage());
+	}
+
+	/** Fichier de plus de 5 Mo, arrêté par Spring avant même d'arriver au contrôleur (spring.servlet.multipart). */
+	@ExceptionHandler(MaxUploadSizeExceededException.class)
+	public ResponseEntity<ApiError> handleFichierTropGros(MaxUploadSizeExceededException ex) {
+		return build(HttpStatus.BAD_REQUEST, "FICHIER_INVALIDE", "Le fichier dépasse la taille maximale de 5 Mo.");
+	}
+
+	/** Requête de téléversement qui n'est pas en multipart/form-data, ou mal découpée. */
+	@ExceptionHandler(MultipartException.class)
+	public ResponseEntity<ApiError> handleMultipart(MultipartException ex) {
+		return build(HttpStatus.BAD_REQUEST, "FICHIER_INVALIDE",
+				"Le téléversement doit être envoyé en multipart/form-data avec les parties « type » et « fichier ».");
 	}
 
 	/** Une ressource demandée (offre, document...) n'existe pas. */
