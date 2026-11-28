@@ -1,0 +1,81 @@
+# Postuli
+
+> Un seul dossier, toutes tes candidatures.
+
+Postuli aide les diplômés de licence à trouver les offres de **mastère** et de **cycle ingénieur**,
+à vérifier leur **éligibilité** et à **postuler avec un dossier unique**.
+
+Projet académique individuel réalisé par **Minyar Souli** (DSI, ISET Kélibia).
+
+---
+
+## Le problème
+
+- Les appels à candidature sont dispersés sur des dizaines de sites d'établissements.
+- L'étudiant ressaisit les mêmes informations et les mêmes PDF pour chaque candidature.
+- Il ne sait pas s'il est éligible ni comment se situe son score.
+- Il rate des dates limites faute de suivi.
+
+## Ce que fait Postuli
+
+1. **Centralise les offres** de mastère et d'ingénieur, détectées automatiquement sur les sites.
+2. **Dossier unique** : rempli une fois, réutilisé pour toutes les candidatures.
+3. **Le juge** : calcule l'éligibilité et un score estimé pour chaque offre.
+4. **Notifications** : nouvelles offres et rappels avant les dates limites.
+5. **Remplissage automatique** des formulaires (semi-automatique sur les vrais sites,
+   automatique sur le site de démonstration).
+6. **Hors ligne** : l'application fonctionne grâce à un cache local (offline-first).
+
+## Technologies
+
+| Partie | Technologies |
+| --- | --- |
+| Application Android | Kotlin, Jetpack Compose, Material 3, Hilt, Retrofit, Room, DataStore, WorkManager |
+| Backend | Java 17, Spring Boot (Web, Data JPA, Security, Validation, Thymeleaf), JWT, Jsoup, Playwright |
+| Base de données | PostgreSQL 18 |
+| Tests | JUnit, MockK, Mockito, Spring Boot Test, H2 |
+
+Architecture Android : Clean Architecture + MVVM (couches `data`, `domain`, `ui`).
+Architecture backend : Controller → Service → Repository, paquets par fonctionnalité.
+
+## Structure du dépôt
+
+```
+postuli/
+├── backend/    API REST Spring Boot
+├── android/    application Android (Jetpack Compose)
+├── README.md
+└── .gitignore
+```
+
+## Lancer le projet
+
+Le projet est développé par phases ; cette section sera complétée au fur et à mesure.
+
+### Prérequis
+
+- Java 17 ou plus récent
+- PostgreSQL 18, avec une base nommée `postuli`
+- Android Studio (pour compiler et lancer l'application)
+
+### Backend
+
+Le mot de passe de la base est lu dans une variable d'environnement, jamais écrit dans un fichier :
+
+```bash
+export DB_PASSWORD=...        # mot de passe de l'utilisateur postgres
+cd backend
+./mvnw spring-boot:run
+```
+
+L'API est alors disponible sur `http://localhost:8080/api/v1/`.
+
+### Application Android
+
+1. Ouvrir le dossier `android/` dans Android Studio.
+2. Régler l'adresse du backend (adresse IP du PC sur le même Wi-Fi que le téléphone).
+3. Lancer l'application sur un téléphone Android.
+
+## Auteure
+
+Minyar Souli — ISET Kélibia, Développement des Systèmes d'Information.

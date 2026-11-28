@@ -1,0 +1,60 @@
+# ============================================================
+# Postuli — fichiers et dossiers ignorés par Git
+# ============================================================
+
+# --- Fichiers de préparation du projet (restent en local) ---
+docs/
+design/
+explication/
+
+# --- Secrets et fichiers sensibles ---
+.env
+.env.*
+google-services.json
+*.jks
+*.keystore
+*-service-account*.json
+firebase-adminsdk*.json
+
+# --- Fichiers téléversés par le backend (postuli.storage.dir) ---
+uploads/
+
+# --- Java / Maven (backend) ---
+target/
+*.class
+*.log
+hs_err_pid*
+.mvn/wrapper/maven-wrapper.jar
+!**/src/main/**/target/
+!**/src/test/**/target/
+
+# --- Android / Gradle ---
+.gradle/
+build/
+!**/src/main/**/build/
+!**/src/test/**/build/
+local.properties
+captures/
+.externalNativeBuild/
+.cxx/
+*.apk
+*.aab
+*.ap_
+*.dex
+output.json
+
+# --- IntelliJ IDEA / Android Studio ---
+.idea/
+*.iml
+*.ipr
+*.iws
+out/
+
+# --- VS Code ---
+.vscode/
+*.code-workspace
+
+# --- Systèmes d'exploitation ---
+.DS_Store
+Thumbs.db
+desktop.ini
