@@ -63,12 +63,23 @@ Le projet est développé par phases ; cette section sera complétée au fur et 
 Le mot de passe de la base est lu dans une variable d'environnement, jamais écrit dans un fichier :
 
 ```bash
+# Git Bash
 export DB_PASSWORD=...        # mot de passe de l'utilisateur postgres
 cd backend
 ./mvnw spring-boot:run
 ```
 
+```powershell
+# PowerShell
+$env:DB_PASSWORD = "..."
+cd backend
+.\mvnw.cmd spring-boot:run
+```
+
 L'API est alors disponible sur `http://localhost:8080/api/v1/`.
+Vérification : `http://localhost:8080/api/v1/health` doit répondre `{"status":"UP"}`.
+
+Tests (base H2 en mémoire, sans PostgreSQL) : `./mvnw test`.
 
 ### Application Android
 

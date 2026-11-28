@@ -1,0 +1,61 @@
+package com.postuli.backend.common;
+
+import java.util.stream.Collectors;
+
+import lombok.extern.slf4j.Slf4j;
+import org.springframework.http.HttpStatus;
+import org.springframework.http.ResponseEntity;
+import org.springframework.http.converter.HttpMessageNotReadableException;
+import org.springframework.web.HttpRequestMethodNotSupportedException;
+import org.springframework.web.bind.MethodArgumentNotValidException;
+import org.springframework.web.bind.annotation.ExceptionHandler;
+import org.springframework.web.bind.annotation.RestControllerAdvice;
+import org.springframework.web.servlet.resource.NoResourceFoundException;
+
+/**
+ * Intercepte les exceptions levées par les contrôleurs et les transforme en {@link ApiError}.
+ * Ainsi, toutes les erreurs de l'API ont le même format JSON, quel que soit l'endroit où elles naissent.
+ */
+@Slf4j
+@RestControllerAdvice
+public class GlobalExceptionHandler {
+
+	/** Un champ annoté (@NotBlank, @Email...) ne respecte pas sa règle, lors d'un appel avec @Valid. */
+	@ExceptionHandler(MethodArgumentNotValidException.class)
+	public ResponseEntity<ApiError> handleValidation(MethodArgumentNotValidException ex) {
+		String message = ex.getBindingResult().getFieldErrors().stream()
+				.map(erreur -> erreur.getField() + " : " + erreur.getDefaultMessage())
+				.collect(Collectors.joining(" ; "));
+		return build(HttpStatus.BAD_REQUEST, "VALIDATION_ERROR", message);
+	}
+
+	/** Le corps de la requête n'est pas un JSON lisible (virgule oubliée, mauvais type...). */
+	@ExceptionHandler(HttpMessageNotReadableException.class)
+	public ResponseEntity<ApiError> handleUnreadable(HttpMessageNotReadableException ex) {
+		return build(HttpStatus.BAD_REQUEST, "VALIDATION_ERROR", "Le corps de la requête est illisible ou mal formé.");
+	}
+
+	/** Aucune route ne correspond à l'URL demandée. */
+	@ExceptionHandler(NoResourceFoundException.class)
+	public ResponseEntity<ApiError> handleNotFound(NoResourceFoundException ex) {
+		return build(HttpStatus.NOT_FOUND, "INTROUVABLE", "Aucune ressource à l'adresse /" + ex.getResourcePath() + ".");
+	}
+
+	/** La route existe, mais pas avec cette méthode HTTP (ex. POST au lieu de GET). */
+	@ExceptionHandler(HttpRequestMethodNotSupportedException.class)
+	public ResponseEntity<ApiError> handleMethodNotAllowed(HttpRequestMethodNotSupportedException ex) {
+		return build(HttpStatus.METHOD_NOT_ALLOWED, "METHODE_NON_AUTORISEE",
+				"La méthode " + ex.getMethod() + " n'est pas autorisée sur cette adresse.");
+	}
+
+	/** Toute autre erreur : on la note dans les logs, et on ne montre pas les détails techniques au client. */
+	@ExceptionHandler(Exception.class)
+	public ResponseEntity<ApiError> handleUnexpected(Exception ex) {
+		log.error("Erreur inattendue", ex);
+		return build(HttpStatus.INTERNAL_SERVER_ERROR, "ERREUR_INTERNE", "Une erreur inattendue est survenue.");
+	}
+
+	private ResponseEntity<ApiError> build(HttpStatus status, String code, String message) {
+		return ResponseEntity.status(status).body(ApiError.of(status.value(), code, message));
+	}
+}

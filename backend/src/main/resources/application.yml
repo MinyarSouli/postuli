@@ -1,0 +1,13 @@
+# Configuration commune à tous les profils
+spring:
+  application:
+    name: postuli-backend
+  profiles:
+    # Profil utilisé quand aucun n'est précisé : la base PostgreSQL locale (application-dev.yml)
+    default: dev
+  jpa:
+    # Les requêtes SQL se font uniquement dans les services, jamais pendant l'écriture du JSON
+    open-in-view: false
+
+server:
+  port: 8080

@@ -1,0 +1,12 @@
+# Profil "dev" : base PostgreSQL 18 installée sur le PC
+spring:
+  datasource:
+    url: jdbc:postgresql://localhost:5432/postuli
+    username: postgres
+    # Lu dans la variable d'environnement DB_PASSWORD : le mot de passe n'est jamais écrit dans un fichier
+    password: ${DB_PASSWORD}
+  jpa:
+    hibernate:
+      # Hibernate crée et met à jour les tables à partir des entités JPA
+      ddl-auto: update
+    show-sql: false
