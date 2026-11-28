@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Fond de la fenêtre avant l'affichage de Compose (mêmes valeurs que ui/theme/Color.kt) -->
+    <color name="fond_clair">#FFF8F9FF</color>
+    <color name="fond_sombre">#FF111318</color>
+</resources>

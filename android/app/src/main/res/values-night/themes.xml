@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Mode sombre : fond sombre dès le lancement, sans flash blanc -->
+    <style name="Theme.Postuli" parent="android:Theme.Material.NoActionBar">
+        <item name="android:windowBackground">@color/fond_sombre</item>
+    </style>
+</resources>

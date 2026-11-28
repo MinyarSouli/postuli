@@ -1,3 +1,7 @@
+<p align="center">
+  <img src="android/app/src/main/res/drawable-nodpi/postuli_logo.png" alt="Logo Postuli" width="120">
+</p>
+
 # Postuli
 
 > Un seul dossier, toutes tes candidatures.
@@ -99,9 +103,11 @@ Tests (base H2 en mémoire, sans PostgreSQL) : `./mvnw test`.
 
 ### Application Android
 
-1. Ouvrir le dossier `android/` dans Android Studio.
+1. Ouvrir le dossier `android/` dans Android Studio et laisser Gradle se synchroniser.
 2. Régler l'adresse du backend (adresse IP du PC sur le même Wi-Fi que le téléphone).
-3. Lancer l'application sur un téléphone Android.
+3. Lancer l'application sur un téléphone Android (bouton Run).
+
+En ligne de commande : `cd android` puis `./gradlew assembleDebug` (APK dans `app/build/outputs/apk/debug/`).
 
 ## Auteure
 

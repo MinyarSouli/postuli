@@ -1,0 +1,10 @@
+package com.postuli.app.ui
+
+/** Les routes de navigation de l'application (même principe que Screen dans Crypto). */
+sealed class Screen(val route: String) {
+    data object SplashScreen : Screen("splash_screen")
+    data object OffreListScreen : Screen("offre_list_screen")
+    data object DossierScreen : Screen("dossier_screen")
+    data object CandidatureListScreen : Screen("candidature_list_screen")
+    data object ProfilScreen : Screen("profil_screen")
+}

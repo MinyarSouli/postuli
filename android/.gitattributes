@@ -1,0 +1,4 @@
+# gradlew est un script shell : fins de ligne LF ; gradlew.bat est un script Windows : CRLF
+/gradlew        text eol=lf
+*.bat           text eol=crlf
+*.jar           binary
