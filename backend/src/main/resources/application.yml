@@ -11,3 +11,15 @@ spring:
 
 server:
   port: 8080
+
+postuli:
+  jwt:
+    # Clé de signature des jetons, lue dans la variable d'environnement JWT_SECRET (Base64, 64 octets)
+    secret: ${JWT_SECRET}
+    # Durée de validité d'un jeton : la session reste ouverte 7 jours sur le téléphone
+    expiration: 7d
+  admin:
+    # Compte administrateur créé au démarrage s'il n'existe pas (section 10 du cahier des charges)
+    email: admin@postuli.tn
+    # Lu dans la variable d'environnement ADMIN_PASSWORD ; vide = compte non créé
+    password: ${ADMIN_PASSWORD:}

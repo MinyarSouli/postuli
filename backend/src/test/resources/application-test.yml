@@ -8,3 +8,11 @@ spring:
   jpa:
     hibernate:
       ddl-auto: create-drop
+
+postuli:
+  jwt:
+    # Clé FACTICE réservée aux tests (texte lisible encodé en Base64) : elle ne protège rien de réel
+    secret: Y2xlLWZhY3RpY2UtZGVzLXRlc3RzLXBvc3R1bGktaDItZWxsZS1uZS1wcm90ZWdlLXJpZW4tZHUtdG91dC1vaw==
+  admin:
+    # Pas de compte administrateur créé automatiquement pendant les tests
+    password: ""

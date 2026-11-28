@@ -16,13 +16,18 @@ import com.postuli.backend.offre.dto.EtablissementResumeDto;
 import com.postuli.backend.offre.dto.OffreResumeDto;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.boot.webmvc.test.autoconfigure.WebMvcTest;
 import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
 
-/** Teste la couche web des offres (paramètres, JSON, erreurs) ; le service est simulé avec Mockito. */
+/**
+ * Teste la couche web des offres (paramètres, JSON, erreurs) ; le service est simulé avec Mockito.
+ * Filtres de sécurité désactivés : les règles d'accès sont testées dans SecurityIntegrationTest.
+ */
 @WebMvcTest(OffreController.class)
+@AutoConfigureMockMvc(addFilters = false)
 @ActiveProfiles("test")
 class OffreControllerTest {
 

@@ -60,24 +60,40 @@ Le projet est développé par phases ; cette section sera complétée au fur et 
 
 ### Backend
 
-Le mot de passe de la base est lu dans une variable d'environnement, jamais écrit dans un fichier :
+Les secrets sont lus dans des variables d'environnement, jamais écrits dans un fichier :
+
+| Variable | Rôle |
+| --- | --- |
+| `DB_PASSWORD` | Mot de passe de l'utilisateur `postgres` |
+| `JWT_SECRET` | Clé de signature des jetons JWT : 64 octets aléatoires encodés en Base64 |
+| `ADMIN_PASSWORD` | Mot de passe du compte `admin@postuli.tn`, créé au premier démarrage |
+
+Générer une clé `JWT_SECRET` et l'enregistrer pour l'utilisateur Windows (sans l'afficher) :
+
+```powershell
+$octets = New-Object byte[] 64
+[System.Security.Cryptography.RandomNumberGenerator]::Create().GetBytes($octets)
+[Environment]::SetEnvironmentVariable("JWT_SECRET", [Convert]::ToBase64String($octets), "User")
+```
+
+Lancer le serveur (dans un terminal ouvert après avoir défini les variables) :
 
 ```bash
 # Git Bash
-export DB_PASSWORD=...        # mot de passe de l'utilisateur postgres
 cd backend
 ./mvnw spring-boot:run
 ```
 
 ```powershell
 # PowerShell
-$env:DB_PASSWORD = "..."
 cd backend
 .\mvnw.cmd spring-boot:run
 ```
 
 L'API est alors disponible sur `http://localhost:8080/api/v1/`.
 Vérification : `http://localhost:8080/api/v1/health` doit répondre `{"status":"UP"}`.
+Les autres routes demandent un jeton : `POST /api/v1/auth/register` ou `/auth/login`,
+puis l'en-tête `Authorization: Bearer <token>`.
 
 Tests (base H2 en mémoire, sans PostgreSQL) : `./mvnw test`.
 

@@ -6,6 +6,9 @@ import lombok.extern.slf4j.Slf4j;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.http.converter.HttpMessageNotReadableException;
+import org.springframework.security.access.AccessDeniedException;
+import org.springframework.security.authentication.BadCredentialsException;
+import org.springframework.security.core.AuthenticationException;
 import org.springframework.web.HttpRequestMethodNotSupportedException;
 import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
@@ -47,6 +50,30 @@ public class GlobalExceptionHandler {
 	@ExceptionHandler(RessourceIntrouvableException.class)
 	public ResponseEntity<ApiError> handleRessourceIntrouvable(RessourceIntrouvableException ex) {
 		return build(HttpStatus.NOT_FOUND, "INTROUVABLE", ex.getMessage());
+	}
+
+	/** Création impossible car la donnée existe déjà (ex. email déjà utilisé). */
+	@ExceptionHandler(ConflitException.class)
+	public ResponseEntity<ApiError> handleConflit(ConflitException ex) {
+		return build(HttpStatus.CONFLICT, "CONFLIT", ex.getMessage());
+	}
+
+	/**
+	 * Identifiants incorrects à la connexion (BadCredentialsException), ou route protégée appelée
+	 * sans jeton valide (transmis par SecurityConfig).
+	 */
+	@ExceptionHandler(AuthenticationException.class)
+	public ResponseEntity<ApiError> handleNonAuthentifie(AuthenticationException ex) {
+		String message = ex instanceof BadCredentialsException
+				? ex.getMessage()
+				: "Authentification requise : jeton absent, invalide ou expiré.";
+		return build(HttpStatus.UNAUTHORIZED, "NON_AUTHENTIFIE", message);
+	}
+
+	/** Utilisatrice connectée, mais sans le rôle demandé (ex. étudiante sur une route /admin). */
+	@ExceptionHandler(AccessDeniedException.class)
+	public ResponseEntity<ApiError> handleAccesRefuse(AccessDeniedException ex) {
+		return build(HttpStatus.FORBIDDEN, "ACCES_REFUSE", "Cette action est réservée à l'administrateur.");
 	}
 
 	/** Aucune route ne correspond à l'URL demandée. */

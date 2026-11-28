@@ -8,12 +8,14 @@ import com.postuli.backend.offre.dto.ConditionDto;
 import com.postuli.backend.offre.dto.EtablissementDto;
 import com.postuli.backend.offre.dto.EtablissementResumeDto;
 import com.postuli.backend.offre.dto.OffreDetailDto;
+import com.postuli.backend.offre.dto.OffreRequestDto;
 import com.postuli.backend.offre.dto.OffreResumeDto;
 import org.springframework.stereotype.Component;
 
 /**
- * Transforme les entités JPA des offres en DTO : aucune entité ne sort de l'API.
- * Doit être appelé dans une transaction, car il lit des relations LAZY (établissement, conditions, pièces).
+ * Transforme les entités JPA des offres en DTO (aucune entité ne sort de l'API), et la requête
+ * de l'administrateur en entité. Doit être appelé dans une transaction, car il lit des relations LAZY
+ * (établissement, conditions, pièces).
  */
 @Component
 public class OffreMapper {
@@ -53,6 +55,31 @@ public class OffreMapper {
 				offre.getFormuleScore(),
 				offre.getSeuilAnneePrecedente(),
 				offre.getUpdatedAt());
+	}
+
+	/** Crée une nouvelle entité Offre (sans id) à partir de la requête de l'administrateur. */
+	public Offre toOffre(OffreRequestDto requete, Etablissement etablissement) {
+		Offre offre = new Offre();
+		offre.setEtablissement(etablissement);
+		offre.setTitre(requete.titre().trim());
+		offre.setType(requete.type());
+		offre.setDomaine(requete.domaine().trim());
+		offre.setNbPlaces(requete.nbPlaces());
+		offre.setDateOuverture(requete.dateOuverture());
+		offre.setDateLimite(requete.dateLimite());
+		offre.setLienOfficiel(requete.lienOfficiel());
+		offre.setStatut(requete.statut());
+		offre.setSeuilAnneePrecedente(requete.seuilAnneePrecedente());
+		if (requete.formuleScore() != null) {
+			offre.getFormuleScore().putAll(requete.formuleScore());
+		}
+		if (requete.conditions() != null) {
+			requete.conditions().forEach(c -> offre.addCondition(new ConditionOffre(c.type(), c.valeur().trim(), c.cible())));
+		}
+		if (requete.piecesRequises() != null) {
+			requete.piecesRequises().forEach(offre::addPieceRequise);
+		}
+		return offre;
 	}
 
 	private ConditionDto toConditionDto(ConditionOffre condition) {

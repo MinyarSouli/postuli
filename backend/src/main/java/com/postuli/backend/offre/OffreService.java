@@ -6,6 +6,7 @@ import java.util.List;
 
 import com.postuli.backend.common.RessourceIntrouvableException;
 import com.postuli.backend.offre.dto.OffreDetailDto;
+import com.postuli.backend.offre.dto.OffreRequestDto;
 import com.postuli.backend.offre.dto.OffreResumeDto;
 import com.postuli.backend.offre.mapper.OffreMapper;
 import lombok.RequiredArgsConstructor;
@@ -13,8 +14,9 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 /**
- * Règles de consultation des offres par une étudiante : les offres A_VALIDER (détectées par le surveillant,
+ * Règles des offres. Consultation par une étudiante : les offres A_VALIDER (détectées par le surveillant,
  * pas encore vérifiées) ne sont jamais visibles ; la liste est triée par date limite, la plus proche d'abord.
+ * Création manuelle par l'administrateur.
  */
 @Service
 @RequiredArgsConstructor
@@ -27,6 +29,7 @@ public class OffreService {
 			.thenComparing(Offre::getId);
 
 	private final OffreRepository offreRepository;
+	private final EtablissementRepository etablissementRepository;
 	private final OffreMapper offreMapper;
 
 	public List<OffreResumeDto> listerOffres(String domaine, TypeOffre type, String ville, boolean ouvertes) {
@@ -43,5 +46,16 @@ public class OffreService {
 				.filter(offre -> offre.getStatut() != StatutOffre.A_VALIDER)
 				.map(offreMapper::toDetailDto)
 				.orElseThrow(() -> new RessourceIntrouvableException("Aucune offre avec l'identifiant " + id + "."));
+	}
+
+	/** Création manuelle par l'administrateur (BF11) : la source est toujours MANUELLE. */
+	@Transactional
+	public OffreDetailDto creerOffre(OffreRequestDto requete) {
+		Etablissement etablissement = etablissementRepository.findById(requete.etablissementId())
+				.orElseThrow(() -> new RessourceIntrouvableException(
+						"Aucun établissement avec l'identifiant " + requete.etablissementId() + "."));
+		Offre offre = offreMapper.toOffre(requete, etablissement);
+		offre.setSource(SourceOffre.MANUELLE);
+		return offreMapper.toDetailDto(offreRepository.save(offre));
 	}
 }
