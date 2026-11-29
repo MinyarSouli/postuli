@@ -40,6 +40,7 @@ import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import com.postuli.app.common.Constants
+import com.postuli.app.domain.models.Jugement
 import com.postuli.app.domain.models.OffreDetail
 import com.postuli.app.ui.BandeauHorsLigne
 import com.postuli.app.ui.EtatErreur
@@ -90,7 +91,7 @@ fun OffreDetailScreen(
             modifier = Modifier.fillMaxSize()
         ) {
             state.offreDetail?.let { offreDetail ->
-                ContenuDetail(offreDetail)
+                ContenuDetail(offreDetail, state.jugement)
             }
             // Correction par rapport à CoinDetailScreen : ces blocs sont EN DEHORS du ?.let,
             // sinon ils ne s'affichent jamais (offreDetail est null tant que le détail n'est pas en cache).
@@ -118,7 +119,7 @@ fun OffreDetailScreen(
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-private fun ContenuDetail(offreDetail: OffreDetail) {
+private fun ContenuDetail(offreDetail: OffreDetail, jugement: Jugement?) {
     val uriHandler = LocalUriHandler.current
 
     LazyColumn(
@@ -159,15 +160,31 @@ private fun ContenuDetail(offreDetail: OffreDetail) {
             }
         }
         item {
+            Section(titre = "Mon éligibilité") {
+                if (jugement != null) {
+                    JugementOffre(jugement)
+                } else {
+                    Text(
+                        text = "Ton dossier n'est pas encore sur le téléphone : ouvre l'onglet Dossier (avec Internet) " +
+                            "pour que l'app vérifie ton éligibilité.",
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                }
+            }
+        }
+        item {
             Section(titre = "Calendrier et places") {
                 LigneInfo(Icons.Outlined.EventAvailable, "Ouverture", offreDetail.dateOuverture?.enFrancais() ?: "Non précisée")
                 LigneInfo(Icons.Outlined.Event, "Date limite", offreDetail.dateLimite?.enFrancais() ?: "Non précisée")
                 LigneInfo(Icons.Outlined.Groups, "Places", offreDetail.nbPlaces?.toString() ?: "Non précisé")
             }
         }
-        item {
-            Section(titre = "Conditions d'admission") {
-                ConditionsOffre(offreDetail.conditions)
+        if (jugement == null) {
+            item {
+                Section(titre = "Conditions d'admission") {
+                    ConditionsOffre(offreDetail.conditions)
+                }
             }
         }
         item {

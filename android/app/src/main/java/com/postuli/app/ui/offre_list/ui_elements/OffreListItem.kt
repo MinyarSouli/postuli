@@ -2,6 +2,8 @@ package com.postuli.app.ui.offre_list.ui_elements
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -11,6 +13,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Event
+import androidx.compose.material.icons.outlined.Gavel
 import androidx.compose.material.icons.outlined.Groups
 import androidx.compose.material.icons.outlined.LocationOn
 import androidx.compose.material3.Card
@@ -24,14 +27,21 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import com.postuli.app.domain.models.EstimationChances
 import com.postuli.app.domain.models.Offre
+import com.postuli.app.domain.models.OffreJugee
 
-/** Carte d'une offre dans la liste (comme CoinListItem dans Crypto). */
+/**
+ * Carte d'une offre dans la liste (comme CoinListItem dans Crypto), avec le verdict du juge :
+ * éligibilité, score et chances (ou une invitation à ouvrir l'offre si elle n'a pas encore été jugée).
+ */
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun OffreListItem(
-    offre: Offre,
+    offreJugee: OffreJugee,
     onItemClick: (Offre) -> Unit
 ) {
+    val offre = offreJugee.offre
     Card(
         onClick = { onItemClick(offre) },
         shape = MaterialTheme.shapes.large,
@@ -75,6 +85,20 @@ fun OffreListItem(
                 )
                 offre.nbPlaces?.let {
                     LigneIcone(icone = Icons.Outlined.Groups, texte = "$it places")
+                }
+            }
+            Spacer(modifier = Modifier.height(10.dp))
+            val jugement = offreJugee.jugement
+            if (jugement == null) {
+                LigneIcone(icone = Icons.Outlined.Gavel, texte = "Éligibilité : ouvre l'offre pour la vérifier")
+            } else {
+                FlowRow(
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    verticalArrangement = Arrangement.spacedBy(6.dp)
+                ) {
+                    BadgeEligibilite(jugement.eligibilite.statut)
+                    jugement.valeurScore?.let { BadgeScore(it) }
+                    (jugement.chances as? EstimationChances.Estimee)?.let { BadgeChances(it.niveau) }
                 }
             }
         }

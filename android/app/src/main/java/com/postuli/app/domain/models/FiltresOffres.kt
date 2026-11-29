@@ -2,12 +2,16 @@ package com.postuli.app.domain.models
 
 import java.time.LocalDate
 
-/** Filtres de la liste des offres (BF9) ; null = filtre non utilisé. Par défaut : offres ouvertes seulement. */
+/**
+ * Filtres de la liste des offres (BF9) ; null = filtre non utilisé. Par défaut : offres ouvertes seulement.
+ * classerParScore : ordre de la liste (BF15), sinon date limite la plus proche d'abord.
+ */
 data class FiltresOffres(
     val domaine: String? = null,
     val type: TypeOffre? = null,
     val ville: String? = null,
-    val ouvertesUniquement: Boolean = true
+    val ouvertesUniquement: Boolean = true,
+    val classerParScore: Boolean = false
 ) {
     /**
      * Vrai si l'offre passe tous les filtres. Mêmes règles que le serveur (GET /offres) :

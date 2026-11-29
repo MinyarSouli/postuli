@@ -19,7 +19,8 @@ interface OffreRepository {
 
     /**
      * Télécharge la liste et remplace le cache, si le cache a plus de 6 h ou si [forcer] est vrai
-     * (tirage vers le bas, « Réessayer »). Lance HttpException ou IOException en cas d'échec.
+     * (tirage vers le bas, « Réessayer ») ; puis les détails manquants ou trop vieux (le juge en a besoin).
+     * Lance HttpException ou IOException si la liste elle-même échoue.
      */
     suspend fun rafraichirOffres(forcer: Boolean)
 

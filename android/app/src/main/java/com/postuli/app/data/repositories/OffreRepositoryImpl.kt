@@ -8,6 +8,7 @@ import com.postuli.app.data.data_sources.remote.dto.toOffreEntity
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.first
 import retrofit2.HttpException
+import java.io.IOException
 import java.net.HttpURLConnection
 import javax.inject.Inject
 
@@ -32,6 +33,26 @@ class OffreRepositoryImpl @Inject constructor(
         val offres = api.getOffres(domaine = null, type = null, ville = null, ouvertes = null)
         val enCache = dao.trouverOffres().associateBy { it.id }
         dao.remplacerListe(offres.map { it.toOffreEntity(maintenant, enCache[it.id]) })
+        telechargerDetails(forcer, maintenant)
+    }
+
+    /**
+     * Le juge a besoin des conditions et de la formule de CHAQUE offre, que la liste ne contient pas :
+     * on télécharge les détails absents ou trop vieux (tous si [forcer]). Un échec ici n'annule pas la liste
+     * déjà enregistrée : l'offre concernée affichera « ouvre l'offre pour vérifier ».
+     */
+    private suspend fun telechargerDetails(forcer: Boolean, maintenant: Long) {
+        for (offre in dao.trouverOffres()) {
+            if (!forcer && estRecent(offre.detailFetchedAt, maintenant)) continue
+            try {
+                val detail = api.getOffreById(offre.id)
+                dao.upsert(detail.toOffreEntity(maintenant, dao.trouverOffre(offre.id)))
+            } catch (e: HttpException) {
+                if (e.code() == HttpURLConnection.HTTP_NOT_FOUND) dao.supprimer(offre.id)
+            } catch (e: IOException) {
+                return
+            }
+        }
     }
 
     override suspend fun rafraichirOffre(offreId: Long, forcer: Boolean) {

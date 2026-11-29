@@ -9,6 +9,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.Sort
 import androidx.compose.material.icons.filled.ArrowDropDown
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material3.DropdownMenu
@@ -28,7 +29,7 @@ import com.postuli.app.domain.models.FiltresOffres
 import com.postuli.app.domain.models.TypeOffre
 
 /**
- * Rangée de puces de filtre au-dessus de la liste (BF9) : Ouvertes, Type, Domaine, Ville.
+ * Rangée de puces au-dessus de la liste : Ouvertes, Classer par score (BF15), Type, Domaine, Ville (BF9).
  * Elle ne filtre rien elle-même : elle renvoie les nouveaux filtres au ViewModel, qui relance la recherche.
  */
 @Composable
@@ -53,6 +54,18 @@ fun FiltresOffresBar(
                 { Icon(Icons.Filled.Check, contentDescription = null, modifier = Modifier.size(FilterChipDefaults.IconSize)) }
             } else {
                 null
+            }
+        )
+        FilterChip(
+            selected = filtres.classerParScore,
+            onClick = { onFiltresChange(filtres.copy(classerParScore = !filtres.classerParScore)) },
+            label = { Text("Classer par score") },
+            leadingIcon = {
+                Icon(
+                    if (filtres.classerParScore) Icons.Filled.Check else Icons.AutoMirrored.Filled.Sort,
+                    contentDescription = null,
+                    modifier = Modifier.size(FilterChipDefaults.IconSize)
+                )
             }
         )
         PuceMenu(

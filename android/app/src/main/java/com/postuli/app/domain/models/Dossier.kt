@@ -43,3 +43,11 @@ data class Dossier(
     /** Dernière fois que le dossier a été reçu du serveur. */
     val misAJourLe: Instant? = null
 )
+
+/** Moyenne générale de la licence = (L1 + L2 + L3) / 3, arrondie à 2 décimales (section 10) ; null s'il en manque une. */
+fun Dossier.moyenneGenerale(): Double? {
+    val l1 = moyL1 ?: return null
+    val l2 = moyL2 ?: return null
+    val l3 = moyL3 ?: return null
+    return arrondir2((l1 + l2 + l3) / 3)
+}

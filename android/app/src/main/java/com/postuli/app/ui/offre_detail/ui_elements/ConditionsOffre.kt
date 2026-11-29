@@ -14,12 +14,15 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
+import com.postuli.app.domain.models.CibleCondition
 import com.postuli.app.domain.models.Condition
+import com.postuli.app.domain.models.TypeCondition
 
 /**
  * Conditions d'admission, regroupées et écrites en phrases.
  * Plusieurs lignes du même type (et de la même cible) = une valeur parmi plusieurs : on les relie par « ou »
- * (règle de lecture du contrat d'API). Cette mise en forme ne juge rien : l'éligibilité arrive en phase 12.
+ * (règle de lecture du contrat d'API). Affiché seulement quand le juge ne peut pas encore travailler
+ * (dossier pas encore sur le téléphone) ; sinon la section « Mon éligibilité » montre chaque condition vérifiée.
  */
 @Composable
 fun ConditionsOffre(conditions: List<Condition>) {
@@ -59,24 +62,7 @@ private fun LigneCondition(texte: String) {
     }
 }
 
-/** Une phrase par groupe de conditions, ex. « Moyenne minimale : 12 en L3 ». */
-private fun phrase(type: String, cible: String?, valeurs: List<String>): String {
-    val liste = valeurs.joinToString(" ou ")
-    return when (type) {
-        "LICENCE_ACCEPTEE" -> "Licence acceptée : $liste"
-        "PARCOURS_ACCEPTE" -> "Parcours accepté : $liste"
-        "ANNEE_MIN" -> "Diplôme obtenu en $liste ou après"
-        "REDOUBLEMENTS_MAX" -> "Redoublements : $liste au maximum"
-        "MOYENNE_MIN" -> "Moyenne minimale : $liste ${libelleCible(cible)}".trimEnd()
-        else -> "$type : $liste"
-    }
-}
-
-private fun libelleCible(cible: String?): String = when (cible) {
-    "MOY_L1" -> "en L1"
-    "MOY_L2" -> "en L2"
-    "MOY_L3" -> "en L3"
-    "MOY_GENERALE" -> "de moyenne générale"
-    "SCORE" -> "de score"
-    else -> ""
-}
+/** Une phrase par groupe de conditions, ex. « Moyenne minimale : 12 en L3 » (code inconnu : affiché tel quel). */
+private fun phrase(type: String, cible: String?, valeurs: List<String>): String =
+    TypeCondition.depuis(type)?.phrase(CibleCondition.depuis(cible), valeurs)
+        ?: "$type : ${valeurs.joinToString(" ou ")}"

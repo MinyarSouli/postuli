@@ -5,6 +5,11 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.darkColorScheme
 import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.Immutable
+import androidx.compose.runtime.staticCompositionLocalOf
+import androidx.compose.ui.graphics.Color
+
 
 private val LightColorScheme = lightColorScheme(
     primary = BleuClair,
@@ -63,6 +68,20 @@ private val DarkColorScheme = darkColorScheme(
     surfaceContainerHighest = ConteneurPlusHautSombre
 )
 
+/** Couleurs en plus de Material 3 : le vert « succès » (badge Éligible), clair ou sombre selon le thème. */
+@Immutable
+data class CouleursSucces(val conteneur: Color, val surConteneur: Color)
+
+private val LocalCouleursSucces = staticCompositionLocalOf {
+    CouleursSucces(VertConteneurClair, SurVertConteneurClair)
+}
+
+/** Accès aux couleurs supplémentaires depuis un écran : PostuliCouleurs.succes.conteneur. */
+object PostuliCouleurs {
+    val succes: CouleursSucces
+        @Composable get() = LocalCouleursSucces.current
+}
+
 /**
  * Thème Postuli (Material 3), clair ou sombre selon le téléphone. Les couleurs dynamiques d'Android 12+
  * (tirées du fond d'écran) ne sont pas utilisées : l'application garde les couleurs de son logo.
@@ -72,9 +91,16 @@ fun PostuliTheme(
     darkTheme: Boolean = isSystemInDarkTheme(),
     content: @Composable () -> Unit
 ) {
-    MaterialTheme(
-        colorScheme = if (darkTheme) DarkColorScheme else LightColorScheme,
-        typography = Typography,
-        content = content
-    )
+    val succes = if (darkTheme) {
+        CouleursSucces(VertConteneurSombre, SurVertConteneurSombre)
+    } else {
+        CouleursSucces(VertConteneurClair, SurVertConteneurClair)
+    }
+    CompositionLocalProvider(LocalCouleursSucces provides succes) {
+        MaterialTheme(
+            colorScheme = if (darkTheme) DarkColorScheme else LightColorScheme,
+            typography = Typography,
+            content = content
+        )
+    }
 }

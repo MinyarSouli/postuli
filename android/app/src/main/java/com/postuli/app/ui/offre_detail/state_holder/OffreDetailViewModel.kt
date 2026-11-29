@@ -53,7 +53,11 @@ class OffreDetailViewModel @Inject constructor(
             when (result) {
                 is Resource.Loading -> Unit
                 is Resource.Success -> {
-                    _state.value = _state.value.copy(offreDetail = result.data, cacheLu = true)
+                    _state.value = _state.value.copy(
+                        offreDetail = result.data?.offreDetail,
+                        jugement = result.data?.jugement,
+                        cacheLu = true
+                    )
                 }
                 is Resource.Error -> {
                     _state.value = _state.value.copy(error = result.message ?: "Erreur inattendue", cacheLu = true)

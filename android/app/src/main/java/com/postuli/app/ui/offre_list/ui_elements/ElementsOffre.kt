@@ -9,12 +9,16 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
+import com.postuli.app.domain.models.NiveauChances
+import com.postuli.app.domain.models.StatutEligibilite
 import com.postuli.app.domain.models.StatutOffre
+import com.postuli.app.domain.models.enFrancais
 import com.postuli.app.domain.models.joursAvantLimite
+import com.postuli.app.ui.theme.PostuliCouleurs
 import java.time.LocalDate
 import java.time.format.DateTimeFormatter
 
-/** Éléments communs à la liste et au détail d'une offre : badges et format des dates. */
+/** Éléments communs à la liste et au détail d'une offre : badges (statut, échéance, juge) et format des dates. */
 
 private val FORMAT_DATE = DateTimeFormatter.ofPattern("dd/MM/yyyy")
 
@@ -80,4 +84,38 @@ fun BadgeEcheance(dateLimite: LocalDate?) {
             couleurTexte = MaterialTheme.colorScheme.onTertiaryContainer
         )
     }
+}
+
+/** Badge du juge (BF12) : Éligible (vert), Pièces manquantes (ambre), À compléter (gris), Non éligible (rouge). */
+@Composable
+fun BadgeEligibilite(statut: StatutEligibilite) {
+    val (fond, texte) = when (statut) {
+        StatutEligibilite.ELIGIBLE -> PostuliCouleurs.succes.conteneur to PostuliCouleurs.succes.surConteneur
+        StatutEligibilite.PIECES_MANQUANTES ->
+            MaterialTheme.colorScheme.tertiaryContainer to MaterialTheme.colorScheme.onTertiaryContainer
+        StatutEligibilite.A_COMPLETER -> MaterialTheme.colorScheme.surfaceVariant to MaterialTheme.colorScheme.onSurfaceVariant
+        StatutEligibilite.NON_ELIGIBLE -> MaterialTheme.colorScheme.errorContainer to MaterialTheme.colorScheme.onErrorContainer
+    }
+    Badge(texte = statut.libelle, couleurFond = fond, couleurTexte = texte)
+}
+
+/** Badge des chances (BF14) : fortes (vert), moyennes (ambre), faibles (rouge). */
+@Composable
+fun BadgeChances(niveau: NiveauChances) {
+    val (fond, texte) = when (niveau) {
+        NiveauChances.FORTES -> PostuliCouleurs.succes.conteneur to PostuliCouleurs.succes.surConteneur
+        NiveauChances.MOYENNES -> MaterialTheme.colorScheme.tertiaryContainer to MaterialTheme.colorScheme.onTertiaryContainer
+        NiveauChances.FAIBLES -> MaterialTheme.colorScheme.errorContainer to MaterialTheme.colorScheme.onErrorContainer
+    }
+    Badge(texte = niveau.libelle, couleurFond = fond, couleurTexte = texte)
+}
+
+/** Badge neutre du score, ex. « Score 13,25 ». */
+@Composable
+fun BadgeScore(valeur: Double) {
+    Badge(
+        texte = "Score ${enFrancais(valeur)}",
+        couleurFond = MaterialTheme.colorScheme.primaryContainer,
+        couleurTexte = MaterialTheme.colorScheme.onPrimaryContainer
+    )
 }

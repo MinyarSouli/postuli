@@ -1,12 +1,13 @@
 package com.postuli.app.ui.offre_list.state_holder
 
 import com.postuli.app.domain.models.FiltresOffres
-import com.postuli.app.domain.models.Offre
+import com.postuli.app.domain.models.OffreJugee
 import java.time.Instant
 
 /** Tout ce que la liste des offres affiche (comme CoinListState dans Crypto, plus les filtres et le cache). */
 data class OffreListState(
-    val offres: List<Offre> = emptyList(),
+    /** Offres filtrées, chacune avec le verdict du juge (éligibilité, score, chances). */
+    val offres: List<OffreJugee> = emptyList(),
     /** Mise à jour depuis le serveur en cours (roue du tirage vers le bas, ou loader si le cache est vide). */
     val isLoading: Boolean = false,
     /** Message de la dernière mise à jour ratée ; vide si elle a réussi. */

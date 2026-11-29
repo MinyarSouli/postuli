@@ -75,10 +75,10 @@ fun OffreListScreen(
                 contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 4.dp, bottom = 16.dp),
                 verticalArrangement = Arrangement.spacedBy(12.dp)
             ) {
-                items(state.offres, key = { it.id }) { offre ->
+                items(state.offres, key = { it.offre.id }) { offreJugee ->
                     OffreListItem(
-                        offre = offre,
-                        onItemClick = { onItemClick(offre) }
+                        offreJugee = offreJugee,
+                        onItemClick = onItemClick
                     )
                 }
             }

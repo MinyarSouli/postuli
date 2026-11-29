@@ -48,3 +48,9 @@ val ConteneurBasSombre = Color(0xFF191C20)
 val ConteneurSombre = Color(0xFF1D2024)
 val ConteneurHautSombre = Color(0xFF282A2F)
 val ConteneurPlusHautSombre = Color(0xFF33353A)
+
+// --- Vert « succès » (badge Éligible) : le logo n'a pas de vert, ajouté pour le juge (phase 12) ---
+val VertConteneurClair = Color(0xFFC6F0D0)
+val SurVertConteneurClair = Color(0xFF00391A)
+val VertConteneurSombre = Color(0xFF1E5130)
+val SurVertConteneurSombre = Color(0xFFB7F1C4)
