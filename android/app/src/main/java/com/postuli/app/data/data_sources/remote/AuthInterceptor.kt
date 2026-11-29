@@ -8,6 +8,7 @@ import okhttp3.Response
 /**
  * Ajoute l'en-tête « Authorization: Bearer <jeton> » à chaque requête quand une session existe.
  * Les routes /auth/ (connexion, inscription) n'en ont pas besoin : on ne l'ajoute pas.
+ * Si le serveur refuse le jeton (401), la session est effacée.
  */
 class AuthInterceptor(
     private val tokenStore: TokenStore
@@ -22,6 +23,12 @@ class AuthInterceptor(
         val requeteAvecJeton = requete.newBuilder()
             .header("Authorization", "Bearer $token")
             .build()
-        return chain.proceed(requeteAvecJeton)
+        val reponse = chain.proceed(requeteAvecJeton)
+        // 401 alors qu'on a envoyé un jeton : il est expiré ou invalide. On efface la session ;
+        // MainViewModel le voit et ramène l'étudiante à l'écran de connexion.
+        if (reponse.code == 401) {
+            runBlocking { tokenStore.effacer() }
+        }
+        return reponse
     }
 }

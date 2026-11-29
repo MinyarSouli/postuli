@@ -1,0 +1,83 @@
+package com.postuli.app.ui.offre_list.ui_elements
+
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.unit.dp
+import com.postuli.app.domain.models.StatutOffre
+import com.postuli.app.domain.models.joursAvantLimite
+import java.time.LocalDate
+import java.time.format.DateTimeFormatter
+
+/** Éléments communs à la liste et au détail d'une offre : badges et format des dates. */
+
+private val FORMAT_DATE = DateTimeFormatter.ofPattern("dd/MM/yyyy")
+
+/** Date affichée à la française : 15/07/2026. */
+fun LocalDate.enFrancais(): String = format(FORMAT_DATE)
+
+/** Petite étiquette colorée aux coins arrondis. */
+@Composable
+fun Badge(
+    texte: String,
+    couleurFond: Color,
+    couleurTexte: Color,
+    modifier: Modifier = Modifier
+) {
+    Text(
+        text = texte,
+        style = MaterialTheme.typography.labelMedium,
+        color = couleurTexte,
+        modifier = modifier
+            .background(couleurFond, RoundedCornerShape(50))
+            .padding(horizontal = 10.dp, vertical = 4.dp)
+    )
+}
+
+/** Badge du statut : Ouverte (bleu) ou Fermée (gris). */
+@Composable
+fun BadgeStatut(statut: StatutOffre?) {
+    when (statut) {
+        StatutOffre.OUVERTE -> Badge(
+            texte = statut.libelle,
+            couleurFond = MaterialTheme.colorScheme.primaryContainer,
+            couleurTexte = MaterialTheme.colorScheme.onPrimaryContainer
+        )
+        StatutOffre.FERMEE, StatutOffre.A_VALIDER -> Badge(
+            texte = statut.libelle,
+            couleurFond = MaterialTheme.colorScheme.surfaceVariant,
+            couleurTexte = MaterialTheme.colorScheme.onSurfaceVariant
+        )
+        null -> Unit
+    }
+}
+
+/**
+ * Badge ambre quand la date limite approche (7 jours ou moins), rouge pâle quand elle est dépassée.
+ * Rien n'est affiché s'il reste plus d'une semaine ou s'il n'y a pas de date limite.
+ */
+@Composable
+fun BadgeEcheance(dateLimite: LocalDate?) {
+    val jours = joursAvantLimite(dateLimite) ?: return
+    when {
+        jours < 0 -> Badge(
+            texte = "Date limite dépassée",
+            couleurFond = MaterialTheme.colorScheme.errorContainer,
+            couleurTexte = MaterialTheme.colorScheme.onErrorContainer
+        )
+        jours <= 7 -> Badge(
+            texte = when (jours) {
+                0L -> "Clôture aujourd'hui"
+                1L -> "Clôture demain"
+                else -> "Clôture dans $jours j"
+            },
+            couleurFond = MaterialTheme.colorScheme.tertiaryContainer,
+            couleurTexte = MaterialTheme.colorScheme.onTertiaryContainer
+        )
+    }
+}

@@ -4,20 +4,24 @@ import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
+import androidx.activity.viewModels
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.Scaffold
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
+import com.postuli.app.common.Constants
 import com.postuli.app.ui.auth.ui_elements.ConnexionScreen
 import com.postuli.app.ui.auth.ui_elements.InscriptionScreen
 import com.postuli.app.ui.candidature_list.ui_elements.CandidatureListScreen
 import com.postuli.app.ui.dossier.ui_elements.DossierScreen
+import com.postuli.app.ui.offre_detail.ui_elements.OffreDetailScreen
 import com.postuli.app.ui.offre_list.ui_elements.OffreListScreen
 import com.postuli.app.ui.profil.ui_elements.ProfilScreen
 import com.postuli.app.ui.splash.ui_elements.SplashScreen
@@ -30,6 +34,8 @@ import dagger.hilt.android.AndroidEntryPoint
  */
 @AndroidEntryPoint
 class MainActivity : ComponentActivity() {
+    private val mainViewModel: MainViewModel by viewModels()
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         // Le contenu s'étend sous les barres système ; chaque écran gère lui-même l'espace de la barre d'état
@@ -39,6 +45,19 @@ class MainActivity : ComponentActivity() {
                 val navController = rememberNavController()
                 val entreeActuelle by navController.currentBackStackEntryAsState()
                 val routeActuelle = entreeActuelle?.destination?.route
+
+                // Session disparue (déconnexion, ou jeton refusé par le serveur → AuthInterceptor l'a effacée) :
+                // retour à la connexion, pile vidée. Rien à faire sur les écrans publics (démarrage, connexion, inscription).
+                val estConnecte = mainViewModel.estConnecte.value
+                LaunchedEffect(estConnecte) {
+                    val route = navController.currentDestination?.route
+                    if (estConnecte == false && route != null && route !in ROUTES_PUBLIQUES) {
+                        navController.navigate(Screen.ConnexionScreen.route) {
+                            popUpTo(navController.graph.id) { inclusive = true }
+                            launchSingleTop = true
+                        }
+                    }
+                }
 
                 Scaffold(
                     modifier = Modifier.fillMaxSize(),
@@ -104,7 +123,12 @@ class MainActivity : ComponentActivity() {
                             )
                         }
                         composable(route = Screen.OffreListScreen.route) {
-                            OffreListScreen()
+                            OffreListScreen(onItemClick = {
+                                navController.navigate(Screen.OffreDetailScreen.route + "/${it.id}")
+                            })
+                        }
+                        composable(route = Screen.OffreDetailScreen.route + "/{${Constants.PARAM_OFFRE_ID}}") {
+                            OffreDetailScreen(onRetour = { navController.popBackStack() })
                         }
                         composable(route = Screen.DossierScreen.route) {
                             DossierScreen()
@@ -117,6 +141,7 @@ class MainActivity : ComponentActivity() {
                                 navController.navigate(Screen.ConnexionScreen.route) {
                                     // Vide toute la pile : après la déconnexion, aucun écran protégé n'est accessible
                                     popUpTo(navController.graph.id) { inclusive = true }
+                                    launchSingleTop = true
                                 }
                             })
                         }
@@ -124,5 +149,14 @@ class MainActivity : ComponentActivity() {
                 }
             }
         }
+    }
+
+    private companion object {
+        /** Écrans accessibles sans session : MainViewModel ne doit pas en faire sortir. */
+        val ROUTES_PUBLIQUES = setOf(
+            Screen.SplashScreen.route,
+            Screen.ConnexionScreen.route,
+            Screen.InscriptionScreen.route
+        )
     }
 }

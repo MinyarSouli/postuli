@@ -12,6 +12,8 @@ import com.postuli.app.data.data_sources.remote.AuthInterceptor
 import com.postuli.app.data.data_sources.remote.PostuliApi
 import com.postuli.app.data.repositories.AuthRepository
 import com.postuli.app.data.repositories.AuthRepositoryImpl
+import com.postuli.app.data.repositories.OffreRepository
+import com.postuli.app.data.repositories.OffreRepositoryImpl
 import dagger.Module
 import dagger.Provides
 import dagger.hilt.InstallIn
@@ -70,5 +72,11 @@ object AppModule {
     @Singleton
     fun provideAuthRepository(api: PostuliApi, tokenStore: TokenStore): AuthRepository {
         return AuthRepositoryImpl(api, tokenStore)
+    }
+
+    @Provides
+    @Singleton
+    fun provideOffreRepository(api: PostuliApi): OffreRepository {
+        return OffreRepositoryImpl(api)
     }
 }
