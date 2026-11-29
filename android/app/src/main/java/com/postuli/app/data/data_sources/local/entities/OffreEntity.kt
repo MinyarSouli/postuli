@@ -2,8 +2,6 @@ package com.postuli.app.data.data_sources.local.entities
 
 import androidx.room.Entity
 import androidx.room.PrimaryKey
-import com.google.gson.Gson
-import com.google.gson.reflect.TypeToken
 import com.postuli.app.data.data_sources.remote.dto.ConditionDto
 import com.postuli.app.data.data_sources.remote.dto.toCondition
 import com.postuli.app.domain.models.Etablissement
@@ -46,9 +44,6 @@ data class OffreEntity(
     val detailFetchedAt: Long?
 )
 
-/** Convertit les listes et la formule en JSON (et inversement) pour les ranger dans une colonne texte. */
-internal val gson = Gson()
-
 fun OffreEntity.toOffre(): Offre {
     return Offre(
         id = id,
@@ -66,15 +61,9 @@ fun OffreEntity.toOffre(): Offre {
 /** Détail de l'offre, ou null si le détail n'a encore jamais été téléchargé. */
 fun OffreEntity.toOffreDetail(): OffreDetail? {
     val telechargeLe = detailFetchedAt ?: return null
-    val conditions: List<ConditionDto> = conditionsJson
-        ?.let { gson.fromJson(it, object : TypeToken<List<ConditionDto>>() {}.type) }
-        ?: emptyList()
-    val pieces: List<String> = piecesJson
-        ?.let { gson.fromJson(it, object : TypeToken<List<String>>() {}.type) }
-        ?: emptyList()
-    val formule: Map<String, Any> = formuleJson
-        ?.let { gson.fromJson(it, object : TypeToken<Map<String, Any>>() {}.type) }
-        ?: emptyMap()
+    val conditions: List<ConditionDto> = conditionsJson?.depuisJson() ?: emptyList()
+    val pieces: List<String> = piecesJson?.depuisJson() ?: emptyList()
+    val formule: Map<String, Any> = formuleJson?.depuisJson() ?: emptyMap()
     return OffreDetail(
         id = id,
         titre = titre,

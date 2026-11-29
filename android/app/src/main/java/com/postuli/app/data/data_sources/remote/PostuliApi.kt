@@ -2,13 +2,23 @@ package com.postuli.app.data.data_sources.remote
 
 import com.postuli.app.common.Constants
 import com.postuli.app.data.data_sources.remote.dto.AuthResponseDto
+import com.postuli.app.data.data_sources.remote.dto.DocumentDto
+import com.postuli.app.data.data_sources.remote.dto.DossierDto
+import com.postuli.app.data.data_sources.remote.dto.DossierRequestDto
 import com.postuli.app.data.data_sources.remote.dto.LoginRequestDto
 import com.postuli.app.data.data_sources.remote.dto.OffreDetailDto
 import com.postuli.app.data.data_sources.remote.dto.OffreDto
 import com.postuli.app.data.data_sources.remote.dto.RegisterRequestDto
+import okhttp3.MultipartBody
+import okhttp3.RequestBody
+import retrofit2.Response
 import retrofit2.http.Body
+import retrofit2.http.DELETE
 import retrofit2.http.GET
+import retrofit2.http.Multipart
 import retrofit2.http.POST
+import retrofit2.http.PUT
+import retrofit2.http.Part
 import retrofit2.http.Path
 import retrofit2.http.Query
 
@@ -31,4 +41,23 @@ interface PostuliApi {
 
     @GET("offres/{${Constants.PARAM_OFFRE_ID}}")
     suspend fun getOffreById(@Path(Constants.PARAM_OFFRE_ID) offreId: Long): OffreDetailDto
+
+    /** Dossier de l'étudiante connectée (identifiée par le jeton, jamais par l'URL). */
+    @GET("dossier")
+    suspend fun getDossier(): DossierDto
+
+    @PUT("dossier")
+    suspend fun putDossier(@Body requete: DossierRequestDto): DossierDto
+
+    /** Téléversement d'une pièce (multipart : partie « type » en texte, partie « fichier »). */
+    @Multipart
+    @POST("dossier/documents")
+    suspend fun televerserDocument(
+        @Part("type") type: RequestBody,
+        @Part fichier: MultipartBody.Part
+    ): DocumentDto
+
+    /** 204 si supprimée ; Response permet de lire le code (404 = déjà absente) sans exception. */
+    @DELETE("dossier/documents/{id}")
+    suspend fun supprimerDocument(@Path("id") documentId: Long): Response<Unit>
 }

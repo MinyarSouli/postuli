@@ -134,7 +134,17 @@ fun ProfilScreen(
             onDismissRequest = { confirmerDeconnexion = false },
             icon = { Icon(Icons.AutoMirrored.Outlined.Logout, contentDescription = null) },
             title = { Text("Se déconnecter ?") },
-            text = { Text("Tu devras saisir ton email et ton mot de passe pour revenir.") },
+            text = {
+                Text(
+                    if (state.modificationsEnAttente) {
+                        "Des modifications de ton dossier ne sont pas encore envoyées : elles seront perdues. " +
+                            "Connecte-toi à Internet et attends l'envoi pour les garder."
+                    } else {
+                        "Tu devras saisir ton email et ton mot de passe pour revenir. " +
+                            "Ton dossier sera effacé du téléphone (il reste sur le serveur)."
+                    }
+                )
+            },
             confirmButton = {
                 TextButton(onClick = {
                     confirmerDeconnexion = false

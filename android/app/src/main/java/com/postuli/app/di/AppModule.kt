@@ -6,15 +6,21 @@ import androidx.datastore.preferences.core.PreferenceDataStoreFactory
 import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.preferencesDataStoreFile
 import androidx.room.Room
+import androidx.work.WorkManager
 import com.postuli.app.BuildConfig
 import com.postuli.app.common.Constants
 import com.postuli.app.data.data_sources.local.PostuliLocalDB
+import com.postuli.app.data.data_sources.local.StockageDocuments
 import com.postuli.app.data.data_sources.local.TokenStore
+import com.postuli.app.data.data_sources.local.dao.DocumentDao
+import com.postuli.app.data.data_sources.local.dao.DossierDao
 import com.postuli.app.data.data_sources.local.dao.OffreDao
 import com.postuli.app.data.data_sources.remote.AuthInterceptor
 import com.postuli.app.data.data_sources.remote.PostuliApi
 import com.postuli.app.data.repositories.AuthRepository
 import com.postuli.app.data.repositories.AuthRepositoryImpl
+import com.postuli.app.data.repositories.DossierRepository
+import com.postuli.app.data.repositories.DossierRepositoryImpl
 import com.postuli.app.data.repositories.OffreRepository
 import com.postuli.app.data.repositories.OffreRepositoryImpl
 import dagger.Module
@@ -73,20 +79,66 @@ object AppModule {
 
     @Provides
     @Singleton
-    fun provideAuthRepository(api: PostuliApi, tokenStore: TokenStore): AuthRepository {
-        return AuthRepositoryImpl(api, tokenStore)
+    fun provideAuthRepository(
+        api: PostuliApi,
+        tokenStore: TokenStore,
+        dossierRepository: DossierRepository
+    ): AuthRepository {
+        return AuthRepositoryImpl(api, tokenStore, dossierRepository)
     }
 
     @Provides
     @Singleton
     fun provideLocalDB(@ApplicationContext context: Context): PostuliLocalDB {
-        return Room.databaseBuilder(context, PostuliLocalDB::class.java, PostuliLocalDB.NOM).build()
+        return Room.databaseBuilder(context, PostuliLocalDB::class.java, PostuliLocalDB.NOM)
+            // Version 1 → 2 : la version 1 ne contenait que le cache des offres, on reconstruit la base
+            .fallbackToDestructiveMigrationFrom(1)
+            .build()
     }
 
     @Provides
     @Singleton
     fun provideOffreDao(db: PostuliLocalDB): OffreDao {
         return db.offreDao
+    }
+
+    @Provides
+    @Singleton
+    fun provideDossierDao(db: PostuliLocalDB): DossierDao {
+        return db.dossierDao
+    }
+
+    @Provides
+    @Singleton
+    fun provideDocumentDao(db: PostuliLocalDB): DocumentDao {
+        return db.documentDao
+    }
+
+    @Provides
+    @Singleton
+    fun provideStockageDocuments(@ApplicationContext context: Context): StockageDocuments {
+        return StockageDocuments(context)
+    }
+
+    /** WorkManager utilise la configuration de PostuliApplication (fabrique Hilt pour SyncWorker). */
+    @Provides
+    @Singleton
+    fun provideWorkManager(@ApplicationContext context: Context): WorkManager {
+        return WorkManager.getInstance(context)
+    }
+
+    @Provides
+    @Singleton
+    fun provideDossierRepository(
+        api: PostuliApi,
+        db: PostuliLocalDB,
+        dossierDao: DossierDao,
+        documentDao: DocumentDao,
+        stockage: StockageDocuments,
+        tokenStore: TokenStore,
+        workManager: WorkManager
+    ): DossierRepository {
+        return DossierRepositoryImpl(api, db, dossierDao, documentDao, stockage, tokenStore, workManager)
     }
 
     @Provides

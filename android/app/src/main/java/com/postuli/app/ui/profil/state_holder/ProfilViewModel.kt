@@ -5,6 +5,8 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.postuli.app.common.Resource
+import com.postuli.app.domain.models.SyncStatus
+import com.postuli.app.domain.use_cases.GetDossierUseCase
 import com.postuli.app.domain.use_cases.GetEtudiantConnecteUseCase
 import com.postuli.app.domain.use_cases.SeDeconnecterUseCase
 import dagger.hilt.android.lifecycle.HiltViewModel
@@ -16,13 +18,25 @@ import javax.inject.Inject
 @HiltViewModel
 class ProfilViewModel @Inject constructor(
     private val getEtudiantConnecteUseCase: GetEtudiantConnecteUseCase,
-    private val seDeconnecterUseCase: SeDeconnecterUseCase
+    private val seDeconnecterUseCase: SeDeconnecterUseCase,
+    private val getDossierUseCase: GetDossierUseCase
 ) : ViewModel() {
     private val _state = mutableStateOf(ProfilState())
     val state: State<ProfilState> = _state
 
     init {
         getEtudiant()
+        surveillerEnvois()
+    }
+
+    /** Suit le cache du dossier pour prévenir avant une déconnexion qui effacerait des modifications non envoyées. */
+    private fun surveillerEnvois() {
+        getDossierUseCase().onEach { result ->
+            val complet = result.data ?: return@onEach
+            val enAttente = complet.dossier?.syncStatus == SyncStatus.PENDING ||
+                complet.documents.any { it.syncStatus == SyncStatus.PENDING }
+            _state.value = _state.value.copy(modificationsEnAttente = enAttente)
+        }.launchIn(viewModelScope)
     }
 
     private fun getEtudiant() {

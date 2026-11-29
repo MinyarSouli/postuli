@@ -14,6 +14,6 @@ interface AuthRepository {
     /** L'étudiante connectée (null sans session), lue dans DataStore. */
     fun getEtudiantConnecte(): Flow<Etudiant?>
 
-    /** Déconnexion : efface le jeton et les informations enregistrées. */
+    /** Déconnexion : efface le jeton, les informations enregistrées et le dossier gardé sur le téléphone. */
     suspend fun seDeconnecter()
 }

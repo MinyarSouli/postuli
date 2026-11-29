@@ -10,10 +10,15 @@ import com.postuli.app.domain.models.Etudiant
 import kotlinx.coroutines.flow.Flow
 import javax.inject.Inject
 
-/** Appelle l'API d'authentification puis garde la session dans TokenStore (comme CoinRepositoryImpl). */
+/**
+ * Appelle l'API d'authentification puis garde la session dans TokenStore (comme CoinRepositoryImpl).
+ * Room ne garde que les données de l'étudiante connectée : elles sont effacées à la déconnexion,
+ * et à la connexion d'un autre compte sur le même téléphone.
+ */
 class AuthRepositoryImpl @Inject constructor(
     private val api: PostuliApi,
-    private val tokenStore: TokenStore
+    private val tokenStore: TokenStore,
+    private val dossierRepository: DossierRepository
 ) : AuthRepository {
 
     override suspend fun seConnecter(email: String, motDePasse: String): Etudiant {
@@ -28,11 +33,13 @@ class AuthRepositoryImpl @Inject constructor(
 
     override suspend fun seDeconnecter() {
         tokenStore.effacer()
+        dossierRepository.effacerDonneesLocales()
     }
 
     private suspend fun enregistrerSession(reponse: AuthResponseDto): Etudiant {
         val etudiant = reponse.etudiant.toEtudiant()
         tokenStore.enregistrer(reponse.token, etudiant)
+        dossierRepository.preparerSession(etudiant.id)
         return etudiant
     }
 }

@@ -20,7 +20,11 @@ import com.postuli.app.common.Constants
 import com.postuli.app.ui.auth.ui_elements.ConnexionScreen
 import com.postuli.app.ui.auth.ui_elements.InscriptionScreen
 import com.postuli.app.ui.candidature_list.ui_elements.CandidatureListScreen
+import com.postuli.app.ui.dossier.ui_elements.DocumentsScreen
 import com.postuli.app.ui.dossier.ui_elements.DossierScreen
+import com.postuli.app.ui.dossier.ui_elements.InfosPersonnellesScreen
+import com.postuli.app.ui.dossier.ui_elements.ParcoursScreen
+import com.postuli.app.ui.dossier.ui_elements.PreferencesScreen
 import com.postuli.app.ui.offre_detail.ui_elements.OffreDetailScreen
 import com.postuli.app.ui.offre_list.ui_elements.OffreListScreen
 import com.postuli.app.ui.profil.ui_elements.ProfilScreen
@@ -131,7 +135,24 @@ class MainActivity : ComponentActivity() {
                             OffreDetailScreen(onRetour = { navController.popBackStack() })
                         }
                         composable(route = Screen.DossierScreen.route) {
-                            DossierScreen()
+                            DossierScreen(
+                                onInfosPersonnelles = { navController.navigate(Screen.InfosPersonnellesScreen.route) },
+                                onParcours = { navController.navigate(Screen.ParcoursScreen.route) },
+                                onDocuments = { navController.navigate(Screen.DocumentsScreen.route) },
+                                onPreferences = { navController.navigate(Screen.PreferencesScreen.route) }
+                            )
+                        }
+                        composable(route = Screen.InfosPersonnellesScreen.route) {
+                            InfosPersonnellesScreen(onRetour = { navController.popBackStack() })
+                        }
+                        composable(route = Screen.ParcoursScreen.route) {
+                            ParcoursScreen(onRetour = { navController.popBackStack() })
+                        }
+                        composable(route = Screen.DocumentsScreen.route) {
+                            DocumentsScreen(onRetour = { navController.popBackStack() })
+                        }
+                        composable(route = Screen.PreferencesScreen.route) {
+                            PreferencesScreen(onRetour = { navController.popBackStack() })
                         }
                         composable(route = Screen.CandidatureListScreen.route) {
                             CandidatureListScreen()
