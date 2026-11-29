@@ -1,0 +1,74 @@
+<!DOCTYPE html>
+<html lang="fr" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{demo/fragments :: tete('Candidature')}"></head>
+<body>
+<header th:replace="~{demo/fragments :: bandeau(${site.nom}, '')}"></header>
+<main>
+  <h2>Formulaire de candidature</h2>
+  <p class="avertissement">Site FICTIF : n'y saisis que des données de test.</p>
+  <!-- Noms des champs d'ISET Démo A : nom, prenom, email, cin, dateNaissance, telephone, licence,
+       moyenneL1, moyenneL2, moyenneL3, appelId (ISET Démo B utilise d'autres noms). -->
+  <form id="formulaire-candidature" method="post" th:action="@{/demo/iset-a/candidature}" th:object="${formulaire}">
+    <div class="champ">
+      <label for="appelId">Appel</label>
+      <select id="appelId" th:field="*{appelId}">
+        <option value="">— Choisir un appel —</option>
+        <option th:each="appel : ${appels}" th:if="${appel.ouvert}" th:value="${appel.id}" th:text="${appel.titre}">Appel</option>
+      </select>
+      <div class="erreur" th:if="${#fields.hasErrors('appelId')}" th:errors="*{appelId}"></div>
+    </div>
+    <div class="champ">
+      <label for="nom">Nom</label>
+      <input id="nom" type="text" th:field="*{nom}">
+      <div class="erreur" th:if="${#fields.hasErrors('nom')}" th:errors="*{nom}"></div>
+    </div>
+    <div class="champ">
+      <label for="prenom">Prénom</label>
+      <input id="prenom" type="text" th:field="*{prenom}">
+      <div class="erreur" th:if="${#fields.hasErrors('prenom')}" th:errors="*{prenom}"></div>
+    </div>
+    <div class="champ">
+      <label for="email">Email</label>
+      <input id="email" type="email" th:field="*{email}">
+      <div class="erreur" th:if="${#fields.hasErrors('email')}" th:errors="*{email}"></div>
+    </div>
+    <div class="champ">
+      <label for="cin">CIN</label>
+      <input id="cin" type="text" inputmode="numeric" maxlength="8" th:field="*{cin}">
+      <div class="erreur" th:if="${#fields.hasErrors('cin')}" th:errors="*{cin}"></div>
+    </div>
+    <div class="champ">
+      <label for="dateNaissance">Date de naissance</label>
+      <input id="dateNaissance" type="date" th:field="*{dateNaissance}">
+      <div class="erreur" th:if="${#fields.hasErrors('dateNaissance')}" th:errors="*{dateNaissance}"></div>
+    </div>
+    <div class="champ">
+      <label for="telephone">Téléphone</label>
+      <input id="telephone" type="tel" th:field="*{telephone}">
+      <div class="erreur" th:if="${#fields.hasErrors('telephone')}" th:errors="*{telephone}"></div>
+    </div>
+    <div class="champ">
+      <label for="licence">Licence obtenue</label>
+      <input id="licence" type="text" th:field="*{licence}">
+      <div class="erreur" th:if="${#fields.hasErrors('licence')}" th:errors="*{licence}"></div>
+    </div>
+    <div class="champ">
+      <label for="moyenneL1">Moyenne L1</label>
+      <input id="moyenneL1" type="number" step="0.01" min="0" max="20" th:field="*{moyenneL1}">
+      <div class="erreur" th:if="${#fields.hasErrors('moyenneL1')}" th:errors="*{moyenneL1}"></div>
+    </div>
+    <div class="champ">
+      <label for="moyenneL2">Moyenne L2</label>
+      <input id="moyenneL2" type="number" step="0.01" min="0" max="20" th:field="*{moyenneL2}">
+      <div class="erreur" th:if="${#fields.hasErrors('moyenneL2')}" th:errors="*{moyenneL2}"></div>
+    </div>
+    <div class="champ">
+      <label for="moyenneL3">Moyenne L3</label>
+      <input id="moyenneL3" type="number" step="0.01" min="0" max="20" th:field="*{moyenneL3}">
+      <div class="erreur" th:if="${#fields.hasErrors('moyenneL3')}" th:errors="*{moyenneL3}"></div>
+    </div>
+    <button id="envoyer" type="submit">Envoyer ma candidature</button>
+  </form>
+</main>
+</body>
+</html>

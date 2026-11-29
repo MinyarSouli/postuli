@@ -1,0 +1,27 @@
+<!DOCTYPE html>
+<html lang="fr" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{demo/fragments :: tete('Appels à candidature')}"></head>
+<body>
+<header th:replace="~{demo/fragments :: bandeau(${site.nom}, '')}"></header>
+<main>
+  <h2>Appels à candidature</h2>
+  <p th:if="${#lists.isEmpty(appels)}">Aucun appel publié pour le moment.</p>
+  <!-- Une balise <article class="appel"> par appel : structure stable, lue par le surveillant (phase 15). -->
+  <article class="appel" th:each="appel : ${appels}" th:attr="data-id=${appel.id}">
+    <h2 class="appel-titre" th:text="${appel.titre}">Titre</h2>
+    <p>
+      <span class="etiquette" th:classappend="${appel.ouvert} ? '' : 'fermee'"
+            th:text="${appel.ouvert} ? 'Ouvert' : 'Clôturé'">Ouvert</span>
+      <span class="appel-type" th:text="${appel.typeFormation}">Mastère</span> ·
+      domaine <span class="appel-domaine" th:text="${appel.domaine}">informatique</span>
+    </p>
+    <p>Date limite : <time class="appel-date-limite" th:attr="datetime=${appel.dateLimite}"
+                           th:text="${#temporals.format(appel.dateLimite, 'dd/MM/yyyy')}">01/01/2027</time></p>
+    <p class="appel-description" th:if="${appel.description}" th:text="${appel.description}">Description</p>
+    <p th:if="${appel.ouvert}">
+      <a class="bouton" th:href="@{/demo/iset-a/candidature(appel=${appel.id})}">Postuler</a>
+    </p>
+  </article>
+</main>
+</body>
+</html>

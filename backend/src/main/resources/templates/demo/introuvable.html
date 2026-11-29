@@ -1,0 +1,14 @@
+<!DOCTYPE html>
+<html lang="fr" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{demo/fragments :: tete('Introuvable')}"></head>
+<body>
+<header th:replace="~{demo/fragments :: bandeau('ISET Démo', '')}"></header>
+<main>
+  <div class="carte">
+    <h2>Page introuvable</h2>
+    <p th:text="${message}">Cette page n'existe pas.</p>
+    <p><a th:href="@{/demo}">Retour à l'accueil du site de démonstration</a></p>
+  </div>
+</main>
+</body>
+</html>

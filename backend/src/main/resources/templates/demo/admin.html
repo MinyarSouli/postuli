@@ -1,0 +1,75 @@
+<!DOCTYPE html>
+<html lang="fr" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{demo/fragments :: tete('Administration')}"></head>
+<body>
+<header th:replace="~{demo/fragments :: bandeau('ISET Démo · administration', '')}"></header>
+<main>
+  <p class="succes" th:if="${param.publie}">Appel publié.</p>
+
+  <div class="carte">
+    <h2>Publier un appel (fictif)</h2>
+    <form id="publier-appel" method="post" th:action="@{/demo/admin/appels}" th:object="${formulaire}">
+      <div class="champ">
+        <label for="site">Site</label>
+        <select id="site" th:field="*{site}">
+          <option th:each="s : ${sites}" th:value="${s}" th:text="${s.nom}">ISET Démo A</option>
+        </select>
+      </div>
+      <div class="champ">
+        <label for="titre">Titre</label>
+        <input id="titre" type="text" th:field="*{titre}" placeholder="Mastère professionnel en ... (fictif)">
+        <div class="erreur" th:if="${#fields.hasErrors('titre')}" th:errors="*{titre}"></div>
+      </div>
+      <div class="champ">
+        <label for="domaine">Domaine</label>
+        <input id="domaine" type="text" th:field="*{domaine}">
+        <div class="erreur" th:if="${#fields.hasErrors('domaine')}" th:errors="*{domaine}"></div>
+      </div>
+      <div class="champ">
+        <label for="typeFormation">Type de formation</label>
+        <input id="typeFormation" type="text" th:field="*{typeFormation}">
+        <div class="erreur" th:if="${#fields.hasErrors('typeFormation')}" th:errors="*{typeFormation}"></div>
+      </div>
+      <div class="champ">
+        <label for="dateLimite">Date limite</label>
+        <input id="dateLimite" type="date" th:field="*{dateLimite}">
+        <div class="erreur" th:if="${#fields.hasErrors('dateLimite')}" th:errors="*{dateLimite}"></div>
+      </div>
+      <div class="champ">
+        <label for="description">Description</label>
+        <textarea id="description" rows="3" th:field="*{description}"></textarea>
+      </div>
+      <button type="submit">Publier</button>
+    </form>
+  </div>
+
+  <div class="carte">
+    <h2>Appels publiés</h2>
+    <p th:if="${#lists.isEmpty(appels)}">Aucun appel.</p>
+    <table th:unless="${#lists.isEmpty(appels)}">
+      <tr><th>Site</th><th>Titre</th><th>Date limite</th><th>État</th></tr>
+      <tr th:each="appel : ${appels}">
+        <td th:text="${appel.site}">ISET Démo A</td>
+        <td th:text="${appel.titre}">Titre</td>
+        <td th:text="${#temporals.format(appel.dateLimite, 'dd/MM/yyyy')}">01/01/2027</td>
+        <td th:text="${appel.ouvert} ? 'Ouvert' : 'Clôturé'">Ouvert</td>
+      </tr>
+    </table>
+  </div>
+
+  <div class="carte">
+    <h2>Dernières candidatures reçues</h2>
+    <p th:if="${#lists.isEmpty(candidatures)}">Aucune candidature.</p>
+    <table th:unless="${#lists.isEmpty(candidatures)}">
+      <tr><th>Numéro</th><th>Site</th><th>Appel</th><th>Reçue le</th></tr>
+      <tr th:each="c : ${candidatures}">
+        <td><a th:href="@{/demo/{s}/confirmation/{n}(s=${c.segment}, n=${c.numero})}" th:text="${c.numero}">N°</a></td>
+        <td th:text="${c.site}">ISET Démo A</td>
+        <td th:text="${c.appelTitre}">Appel</td>
+        <td th:text="${c.recueLe}">01/01/2027</td>
+      </tr>
+    </table>
+  </div>
+</main>
+</body>
+</html>

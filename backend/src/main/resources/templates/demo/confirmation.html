@@ -1,0 +1,26 @@
+<!DOCTYPE html>
+<html lang="fr" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{demo/fragments :: tete('Candidature reçue')}"></head>
+<body th:class="${candidature.segment == 'iset-b'} ? 'site-b-page' : ''">
+<header th:replace="~{demo/fragments :: bandeau(${candidature.site}, ${candidature.segment == 'iset-b'} ? 'site-b' : '')}"></header>
+<main>
+  <!-- id="numero-dossier" : repère stable, lu par l'envoi automatique (phase 17) pour confirmer l'envoi. -->
+  <div class="succes">
+    <h2>Candidature reçue</h2>
+    <p>Numéro de dossier : <strong id="numero-dossier" th:text="${candidature.numero}">ISETA-XXXXXX</strong></p>
+    <p>Appel : <span th:text="${candidature.appelTitre}">Appel</span></p>
+    <p>Reçue le <span th:text="${candidature.recueLe}">01/01/2027</span></p>
+  </div>
+  <div class="carte">
+    <h3>Informations reçues</h3>
+    <table>
+      <tr><th>Champ du formulaire</th><th>Valeur</th></tr>
+      <tr th:each="champ : ${candidature.donnees}">
+        <td><code th:text="${champ.key}">nom</code></td>
+        <td th:text="${champ.value}">valeur</td>
+      </tr>
+    </table>
+  </div>
+</main>
+</body>
+</html>

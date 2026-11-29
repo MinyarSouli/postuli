@@ -1,0 +1,45 @@
+/* Faux site « ISET Démo » (FICTIF) : volontairement simple, mais lisible sur téléphone et sur PC. */
+* { box-sizing: border-box; }
+body {
+  margin: 0;
+  font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  background: #f4f6f8;
+  color: #1f2933;
+  line-height: 1.5;
+}
+header.bandeau {
+  background: #0f5132;
+  color: #fff;
+  padding: 16px 20px;
+}
+header.bandeau.site-b { background: #6b2c91; }
+header.bandeau a { color: #fff; }
+header.bandeau h1 { margin: 0; font-size: 1.4rem; }
+header.bandeau p { margin: 4px 0 0; opacity: .85; font-size: .9rem; }
+main { max-width: 760px; margin: 0 auto; padding: 20px 16px 40px; }
+.avertissement {
+  background: #fff3cd; border: 1px solid #ffe08a; padding: 10px 12px; border-radius: 8px; font-size: .9rem;
+}
+.carte, article.appel {
+  background: #fff; border: 1px solid #dde2e7; border-radius: 10px; padding: 16px; margin: 14px 0;
+}
+article.appel h2 { margin: 0 0 6px; font-size: 1.15rem; }
+.etiquette {
+  display: inline-block; padding: 2px 10px; border-radius: 999px; font-size: .8rem; background: #e6f4ea; color: #0f5132;
+}
+.etiquette.fermee { background: #fde2e1; color: #8a1c14; }
+form .champ { margin: 12px 0; }
+form label { display: block; font-weight: 600; margin-bottom: 4px; }
+form input, form select, form textarea {
+  width: 100%; padding: 9px 10px; border: 1px solid #b8c2cc; border-radius: 6px; font-size: 1rem; background: #fff;
+}
+form .erreur { color: #b42318; font-size: .85rem; }
+button, .bouton {
+  display: inline-block; background: #0f5132; color: #fff; border: 0; border-radius: 6px;
+  padding: 10px 18px; font-size: 1rem; cursor: pointer; text-decoration: none;
+}
+.site-b-page button, .site-b-page .bouton { background: #6b2c91; }
+table { width: 100%; border-collapse: collapse; }
+td, th { text-align: left; padding: 6px 8px; border-bottom: 1px solid #e5e9ee; vertical-align: top; }
+.succes { background: #e6f4ea; border: 1px solid #a7d7b5; padding: 12px; border-radius: 8px; }
+code { background: #eef1f4; padding: 1px 5px; border-radius: 4px; }

@@ -1,0 +1,84 @@
+<!DOCTYPE html>
+<html lang="fr" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{demo/fragments :: tete('Dépôt de dossier')}"></head>
+<body class="site-b-page">
+<header th:replace="~{demo/fragments :: bandeau(${site.nom}, 'site-b')}"></header>
+<main>
+  <h2>Dépôt de dossier en ligne</h2>
+  <p class="avertissement">Site FICTIF : n'y saisis que des données de test.</p>
+  <!-- Noms des champs d'ISET Démo B (différents d'ISET Démo A) : formationId, nomFamille, prenomCandidat, courriel,
+       numCin, naissance, tel, diplome, moy1, moy2, moy3. L'ordre des champs est aussi différent. -->
+  <form id="depot-dossier" method="post" th:action="@{/demo/iset-b/candidature}" th:object="${formulaire}">
+    <fieldset class="carte">
+      <legend>Identité</legend>
+      <div class="champ">
+        <label for="numCin">Numéro de CIN</label>
+        <input id="numCin" type="text" inputmode="numeric" maxlength="8" th:field="*{numCin}">
+        <div class="erreur" th:if="${#fields.hasErrors('numCin')}" th:errors="*{numCin}"></div>
+      </div>
+      <div class="champ">
+        <label for="nomFamille">Nom de famille</label>
+        <input id="nomFamille" type="text" th:field="*{nomFamille}">
+        <div class="erreur" th:if="${#fields.hasErrors('nomFamille')}" th:errors="*{nomFamille}"></div>
+      </div>
+      <div class="champ">
+        <label for="prenomCandidat">Prénom du candidat</label>
+        <input id="prenomCandidat" type="text" th:field="*{prenomCandidat}">
+        <div class="erreur" th:if="${#fields.hasErrors('prenomCandidat')}" th:errors="*{prenomCandidat}"></div>
+      </div>
+      <div class="champ">
+        <label for="naissance">Né(e) le</label>
+        <input id="naissance" type="date" th:field="*{naissance}">
+        <div class="erreur" th:if="${#fields.hasErrors('naissance')}" th:errors="*{naissance}"></div>
+      </div>
+    </fieldset>
+    <fieldset class="carte">
+      <legend>Contact</legend>
+      <div class="champ">
+        <label for="courriel">Courriel</label>
+        <input id="courriel" type="email" th:field="*{courriel}">
+        <div class="erreur" th:if="${#fields.hasErrors('courriel')}" th:errors="*{courriel}"></div>
+      </div>
+      <div class="champ">
+        <label for="tel">Tél.</label>
+        <input id="tel" type="tel" th:field="*{tel}">
+        <div class="erreur" th:if="${#fields.hasErrors('tel')}" th:errors="*{tel}"></div>
+      </div>
+    </fieldset>
+    <fieldset class="carte">
+      <legend>Cursus</legend>
+      <div class="champ">
+        <label for="formationId">Formation demandée</label>
+        <select id="formationId" th:field="*{formationId}">
+          <option value="">— Choisir —</option>
+          <option th:each="formation : ${formations}" th:if="${formation.ouvert}" th:value="${formation.id}"
+                  th:text="${formation.titre}">Formation</option>
+        </select>
+        <div class="erreur" th:if="${#fields.hasErrors('formationId')}" th:errors="*{formationId}"></div>
+      </div>
+      <div class="champ">
+        <label for="diplome">Diplôme (licence)</label>
+        <input id="diplome" type="text" th:field="*{diplome}">
+        <div class="erreur" th:if="${#fields.hasErrors('diplome')}" th:errors="*{diplome}"></div>
+      </div>
+      <div class="champ">
+        <label for="moy3">Moyenne de 3e année</label>
+        <input id="moy3" type="number" step="0.01" min="0" max="20" th:field="*{moy3}">
+        <div class="erreur" th:if="${#fields.hasErrors('moy3')}" th:errors="*{moy3}"></div>
+      </div>
+      <div class="champ">
+        <label for="moy2">Moyenne de 2e année</label>
+        <input id="moy2" type="number" step="0.01" min="0" max="20" th:field="*{moy2}">
+        <div class="erreur" th:if="${#fields.hasErrors('moy2')}" th:errors="*{moy2}"></div>
+      </div>
+      <div class="champ">
+        <label for="moy1">Moyenne de 1re année</label>
+        <input id="moy1" type="number" step="0.01" min="0" max="20" th:field="*{moy1}">
+        <div class="erreur" th:if="${#fields.hasErrors('moy1')}" th:errors="*{moy1}"></div>
+      </div>
+    </fieldset>
+    <button id="deposer" type="submit">Déposer mon dossier</button>
+  </form>
+</main>
+</body>
+</html>

@@ -1,0 +1,24 @@
+<!DOCTYPE html>
+<html lang="fr" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{demo/fragments :: tete('Accueil')}"></head>
+<body>
+<header th:replace="~{demo/fragments :: bandeau('ISET Démo', '')}"></header>
+<main>
+  <p class="avertissement">Deux établissements fictifs pour tester Postuli : le surveillant lit leurs appels,
+    le remplissage automatique remplit leurs formulaires.</p>
+  <div class="carte">
+    <h2>ISET Démo A</h2>
+    <p><a th:href="@{/demo/iset-a/appels}">Appels à candidature</a> ·
+      <a th:href="@{/demo/iset-a/candidature}">Formulaire de candidature</a></p>
+  </div>
+  <div class="carte">
+    <h2>ISET Démo B</h2>
+    <p><a th:href="@{/demo/iset-b/candidature}">Formulaire de candidature</a></p>
+  </div>
+  <div class="carte">
+    <h2>Administration</h2>
+    <p><a th:href="@{/demo/admin}">Publier un appel et voir les candidatures reçues</a></p>
+  </div>
+</main>
+</body>
+</html>

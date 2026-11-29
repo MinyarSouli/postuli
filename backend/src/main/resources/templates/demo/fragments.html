@@ -1,0 +1,16 @@
+<!DOCTYPE html>
+<html lang="fr" xmlns:th="http://www.thymeleaf.org">
+<!-- Morceaux communs à toutes les pages du faux site : en-tête HTML et bandeau du site. -->
+<head th:fragment="tete(titre)">
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title th:text="${titre} + ' · ISET Démo (fictif)'">ISET Démo</title>
+  <link rel="stylesheet" th:href="@{/demo/demo.css}">
+</head>
+<body>
+<header th:fragment="bandeau(nom, classe)" class="bandeau" th:classappend="${classe}">
+  <h1><a th:href="@{/demo}" th:text="${nom}">ISET Démo</a></h1>
+  <p>Site de démonstration FICTIF du projet Postuli : aucune vraie candidature n'est traitée ici.</p>
+</header>
+</body>
+</html>
