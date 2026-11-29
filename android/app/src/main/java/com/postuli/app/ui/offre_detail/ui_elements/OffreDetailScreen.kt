@@ -42,6 +42,7 @@ import androidx.hilt.navigation.compose.hiltViewModel
 import com.postuli.app.common.Constants
 import com.postuli.app.domain.models.Jugement
 import com.postuli.app.domain.models.OffreDetail
+import com.postuli.app.domain.models.peutPostuler
 import com.postuli.app.ui.BandeauHorsLigne
 import com.postuli.app.ui.EtatErreur
 import com.postuli.app.ui.LigneMiseAJour
@@ -58,6 +59,7 @@ import com.postuli.app.ui.offre_list.ui_elements.enFrancais
 @Composable
 fun OffreDetailScreen(
     onRetour: () -> Unit,
+    onVoirCandidatures: () -> Unit,
     viewModel: OffreDetailViewModel = hiltViewModel()
 ) {
     val state = viewModel.state.value
@@ -91,7 +93,17 @@ fun OffreDetailScreen(
             modifier = Modifier.fillMaxSize()
         ) {
             state.offreDetail?.let { offreDetail ->
-                ContenuDetail(offreDetail, state.jugement)
+                ContenuDetail(offreDetail, state.jugement) {
+                    CandidatureOffre(
+                        candidature = state.candidature,
+                        peutPostuler = offreDetail.peutPostuler(),
+                        jugement = state.jugement,
+                        postulationEnCours = state.postulationEnCours,
+                        message = state.messagePostulation,
+                        onPostuler = viewModel::postuler,
+                        onVoirCandidatures = onVoirCandidatures
+                    )
+                }
             }
             // Correction par rapport à CoinDetailScreen : ces blocs sont EN DEHORS du ?.let,
             // sinon ils ne s'affichent jamais (offreDetail est null tant que le détail n'est pas en cache).
@@ -119,7 +131,7 @@ fun OffreDetailScreen(
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-private fun ContenuDetail(offreDetail: OffreDetail, jugement: Jugement?) {
+private fun ContenuDetail(offreDetail: OffreDetail, jugement: Jugement?, maCandidature: @Composable () -> Unit) {
     val uriHandler = LocalUriHandler.current
 
     LazyColumn(
@@ -171,6 +183,11 @@ private fun ContenuDetail(offreDetail: OffreDetail, jugement: Jugement?) {
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
                 }
+            }
+        }
+        item {
+            Section(titre = "Ma candidature") {
+                maCandidature()
             }
         }
         item {

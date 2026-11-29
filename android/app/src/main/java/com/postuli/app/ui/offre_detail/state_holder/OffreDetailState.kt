@@ -1,5 +1,6 @@
 package com.postuli.app.ui.offre_detail.state_holder
 
+import com.postuli.app.domain.models.Candidature
 import com.postuli.app.domain.models.Jugement
 import com.postuli.app.domain.models.OffreDetail
 
@@ -14,5 +15,11 @@ data class OffreDetailState(
     /** Message de la dernière mise à jour ratée ; vide si elle a réussi. */
     val error: String = "",
     /** Vrai dès que Room a répondu une première fois. */
-    val cacheLu: Boolean = false
+    val cacheLu: Boolean = false,
+    /** Ma candidature à cette offre, si j'ai déjà postulé (lue dans Room). */
+    val candidature: Candidature? = null,
+    /** Création de la candidature en cours (sur le téléphone). */
+    val postulationEnCours: Boolean = false,
+    /** Message si la postulation est refusée par le téléphone (offre fermée, doublon...). */
+    val messagePostulation: String = ""
 )

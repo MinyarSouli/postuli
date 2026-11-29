@@ -1,0 +1,64 @@
+package com.postuli.app.data.data_sources.remote.dto
+
+import com.postuli.app.data.data_sources.local.entities.CandidatureEntity
+import com.postuli.app.domain.models.SyncStatus
+
+/** Une candidature reçue du serveur (GET /candidatures, POST, PATCH). dateEnvoi et updatedAt : instants ISO. */
+data class CandidatureDto(
+    val id: Long,
+    val offre: OffreCandidatureDto,
+    val statut: String,
+    val scoreCalcule: Double?,
+    val dateEnvoi: String?,
+    val updatedAt: String?
+)
+
+/** Résumé de l'offre dans une candidature. */
+data class OffreCandidatureDto(
+    val id: Long,
+    val titre: String,
+    val etablissement: String,
+    val dateLimite: String?
+)
+
+/** Corps de POST /candidatures, et d'un élément de POST /candidatures/batch. */
+data class CandidatureRequestDto(
+    val offreId: Long,
+    val scoreCalcule: Double?
+)
+
+data class BatchRequestDto(val candidatures: List<CandidatureRequestDto>)
+
+data class BatchResultDto(
+    val creees: List<CandidatureDto>,
+    val echecs: List<EchecDto>
+)
+
+/** Offre refusée dans un lot : même code que l'erreur simple (INTROUVABLE, CONFLIT, REGLE_METIER). */
+data class EchecDto(
+    val offreId: Long,
+    val code: String,
+    val message: String
+)
+
+/** Corps de PATCH /candidatures/{id}/statut. */
+data class StatutRequestDto(val statut: String)
+
+/** Ligne de cache identique au serveur (SYNCED) : le serveur gagne pour les statuts (section 4.4). */
+fun CandidatureDto.toCandidatureEntity(etudiantId: Long, maintenant: Long): CandidatureEntity {
+    return CandidatureEntity(
+        offreId = offre.id,
+        etudiantId = etudiantId,
+        serveurId = id,
+        offreTitre = offre.titre,
+        etablissement = offre.etablissement,
+        dateLimite = offre.dateLimite,
+        statut = statut,
+        statutDemande = null,
+        scoreCalcule = scoreCalcule,
+        dateEnvoi = dateEnvoi,
+        syncStatus = SyncStatus.SYNCED,
+        messageErreur = null,
+        lastFetchedAt = maintenant
+    )
+}

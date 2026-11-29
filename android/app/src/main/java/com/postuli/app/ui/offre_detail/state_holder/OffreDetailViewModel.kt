@@ -7,7 +7,11 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.postuli.app.common.Constants
 import com.postuli.app.common.Resource
+import com.postuli.app.domain.models.DemandeCandidature
+import com.postuli.app.domain.models.scoreAEnvoyer
+import com.postuli.app.domain.use_cases.GetCandidaturesUseCase
 import com.postuli.app.domain.use_cases.GetOffreDetailUseCase
+import com.postuli.app.domain.use_cases.PostulerUseCase
 import com.postuli.app.domain.use_cases.RafraichirOffreUseCase
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.Job
@@ -23,6 +27,8 @@ import javax.inject.Inject
 class OffreDetailViewModel @Inject constructor(
     private val getOffreDetailUseCase: GetOffreDetailUseCase,
     private val rafraichirOffreUseCase: RafraichirOffreUseCase,
+    private val getCandidaturesUseCase: GetCandidaturesUseCase,
+    private val postulerUseCase: PostulerUseCase,
     savedStateHandle: SavedStateHandle
 ) : ViewModel() {
     private val _state = mutableStateOf(OffreDetailState())
@@ -39,8 +45,31 @@ class OffreDetailViewModel @Inject constructor(
             _state.value = OffreDetailState(error = "Offre introuvable.", cacheLu = true)
         } else {
             observerOffre(id)
+            observerCandidature(id)
             mettreAJour(id, forcer = false)
         }
+    }
+
+    /** Postuler (BF16) avec le score calculé par le juge de l'app ; marche hors ligne. */
+    fun postuler() {
+        val id = offreId ?: return
+        postulerUseCase(listOf(DemandeCandidature(id, scoreAEnvoyer(_state.value.jugement)))).onEach { result ->
+            when (result) {
+                is Resource.Loading -> _state.value = _state.value.copy(postulationEnCours = true, messagePostulation = "")
+                is Resource.Success -> _state.value = _state.value.copy(postulationEnCours = false)
+                is Resource.Error -> _state.value = _state.value.copy(
+                    postulationEnCours = false,
+                    messagePostulation = result.message ?: "Erreur inattendue"
+                )
+            }
+        }.launchIn(viewModelScope)
+    }
+
+    private fun observerCandidature(id: Long) {
+        getCandidaturesUseCase().onEach { result ->
+            val cache = result.data ?: return@onEach
+            _state.value = _state.value.copy(candidature = cache.candidatures.firstOrNull { it.offreId == id })
+        }.launchIn(viewModelScope)
     }
 
     /** Bouton « Réessayer », bandeau « Hors ligne » ou tirage vers le bas. */

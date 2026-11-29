@@ -45,6 +45,11 @@ android {
     }
 }
 
+// Room écrit le schéma de chaque version de la base dans app/schemas (sert aux migrations automatiques)
+ksp {
+    arg("room.schemaLocation", "$projectDir/schemas")
+}
+
 dependencies {
     implementation(libs.androidx.core.ktx)
     implementation(libs.androidx.lifecycle.runtime.ktx)

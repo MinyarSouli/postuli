@@ -5,17 +5,28 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.outlined.PlaylistAddCheck
 import androidx.compose.material.icons.outlined.SearchOff
+import androidx.compose.material3.Card
+import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
@@ -40,9 +51,37 @@ fun OffreListScreen(
 ) {
     val state = viewModel.state.value
     val cacheVide = state.misAJourLe == null
+    var groupeOuvert by rememberSaveable { mutableStateOf(false) }
 
     Column(modifier = Modifier.fillMaxSize()) {
-        TopAppBar(title = { Text("Offres") })
+        TopAppBar(
+            title = { Text("Offres") },
+            actions = {
+                // Candidature groupée (BF17) : visible seulement s'il y a au moins une offre où postuler
+                if (state.candidatureGroupee.isNotEmpty()) {
+                    IconButton(onClick = {
+                        viewModel.effacerMessageGroupe()
+                        groupeOuvert = true
+                    }) {
+                        Icon(Icons.AutoMirrored.Outlined.PlaylistAddCheck, contentDescription = "Postuler en groupe")
+                    }
+                }
+            }
+        )
+        if (state.messageGroupe.isNotBlank()) {
+            Card(
+                onClick = viewModel::effacerMessageGroupe,
+                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.primaryContainer),
+                modifier = Modifier.padding(horizontal = 16.dp).fillMaxWidth()
+            ) {
+                Text(
+                    text = state.messageGroupe,
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onPrimaryContainer,
+                    modifier = Modifier.padding(12.dp)
+                )
+            }
+        }
         FiltresOffresBar(
             filtres = state.filtres,
             domaines = state.domainesDisponibles,
@@ -114,5 +153,16 @@ fun OffreListScreen(
                 }
             }
         }
+    }
+
+    if (groupeOuvert) {
+        CandidatureGroupeeDialog(
+            parDomaine = state.candidatureGroupee,
+            onConfirmer = { domaine ->
+                groupeOuvert = false
+                viewModel.postulerEnGroupe(domaine)
+            },
+            onFermer = { groupeOuvert = false }
+        )
     }
 }

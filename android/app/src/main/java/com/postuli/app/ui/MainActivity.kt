@@ -12,6 +12,7 @@ import androidx.compose.material3.Scaffold
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
+import androidx.navigation.NavHostController
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.currentBackStackEntryAsState
@@ -70,14 +71,7 @@ class MainActivity : ComponentActivity() {
                         if (afficherBarreDuBas(routeActuelle)) {
                             PostuliBottomBar(
                                 routeActuelle = routeActuelle,
-                                onOngletClick = { route ->
-                                    navController.navigate(route) {
-                                        // Un seul exemplaire de chaque onglet dans la pile, retour arrière vers Offres
-                                        popUpTo(Screen.OffreListScreen.route) { saveState = true }
-                                        launchSingleTop = true
-                                        restoreState = true
-                                    }
-                                }
+                                onOngletClick = { route -> allerAOnglet(navController, route) }
                             )
                         }
                     }
@@ -132,7 +126,10 @@ class MainActivity : ComponentActivity() {
                             })
                         }
                         composable(route = Screen.OffreDetailScreen.route + "/{${Constants.PARAM_OFFRE_ID}}") {
-                            OffreDetailScreen(onRetour = { navController.popBackStack() })
+                            OffreDetailScreen(
+                                onRetour = { navController.popBackStack() },
+                                onVoirCandidatures = { allerAOnglet(navController, Screen.CandidatureListScreen.route) }
+                            )
                         }
                         composable(route = Screen.DossierScreen.route) {
                             DossierScreen(
@@ -155,7 +152,9 @@ class MainActivity : ComponentActivity() {
                             PreferencesScreen(onRetour = { navController.popBackStack() })
                         }
                         composable(route = Screen.CandidatureListScreen.route) {
-                            CandidatureListScreen()
+                            CandidatureListScreen(onOuvrirOffre = { offreId ->
+                                navController.navigate(Screen.OffreDetailScreen.route + "/$offreId")
+                            })
                         }
                         composable(route = Screen.ProfilScreen.route) {
                             ProfilScreen(onDeconnecte = {
@@ -169,6 +168,15 @@ class MainActivity : ComponentActivity() {
                     }
                 }
             }
+        }
+    }
+
+    /** Ouvre un onglet du bas : un seul exemplaire de chaque onglet dans la pile, retour arrière vers Offres. */
+    private fun allerAOnglet(navController: NavHostController, route: String) {
+        navController.navigate(route) {
+            popUpTo(Screen.OffreListScreen.route) { saveState = true }
+            launchSingleTop = true
+            restoreState = true
         }
     }
 

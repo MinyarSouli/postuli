@@ -5,8 +5,16 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.postuli.app.common.Resource
+import com.postuli.app.domain.models.DemandeCandidature
 import com.postuli.app.domain.models.FiltresOffres
+import com.postuli.app.domain.models.OffreJugee
+import com.postuli.app.domain.models.SyncStatus
+import com.postuli.app.domain.models.domainesPourCandidatureGroupee
+import com.postuli.app.domain.models.offresPourCandidatureGroupee
+import com.postuli.app.domain.models.scoreAEnvoyer
+import com.postuli.app.domain.use_cases.GetCandidaturesUseCase
 import com.postuli.app.domain.use_cases.GetOffresUseCase
+import com.postuli.app.domain.use_cases.PostulerUseCase
 import com.postuli.app.domain.use_cases.RafraichirOffresUseCase
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.Job
@@ -23,7 +31,9 @@ import javax.inject.Inject
 @HiltViewModel
 class OffreListViewModel @Inject constructor(
     private val getOffresUseCase: GetOffresUseCase,
-    private val rafraichirOffresUseCase: RafraichirOffresUseCase
+    private val rafraichirOffresUseCase: RafraichirOffresUseCase,
+    private val getCandidaturesUseCase: GetCandidaturesUseCase,
+    private val postulerUseCase: PostulerUseCase
 ) : ViewModel() {
     private val _state = mutableStateOf(OffreListState())
     val state: State<OffreListState> = _state
@@ -31,9 +41,63 @@ class OffreListViewModel @Inject constructor(
     private var observation: Job? = null
     private var rafraichissement: Job? = null
 
+    /** Pour la candidature groupée : toutes les offres ouvertes (sans les autres filtres) et les offres déjà postulées. */
+    private var offresOuvertes: List<OffreJugee> = emptyList()
+    private var dejaPostulees: Set<Long> = emptySet()
+
     init {
         observerOffres()
+        observerPourCandidatureGroupee()
         mettreAJour(forcer = false)
+    }
+
+    /** Candidature groupée confirmée pour [domaine] (BF17), avec le score du juge pour chaque offre. */
+    fun postulerEnGroupe(domaine: String) {
+        val offres = _state.value.candidatureGroupee[domaine].orEmpty()
+        val demandes = offres.map { DemandeCandidature(it.offre.id, scoreAEnvoyer(it.jugement)) }
+        postulerUseCase(demandes).onEach { result ->
+            when (result) {
+                is Resource.Loading -> Unit
+                is Resource.Success -> {
+                    val nombre = result.data ?: 0
+                    _state.value = _state.value.copy(
+                        messageGroupe = if (nombre == 1) {
+                            "1 candidature créée : suis-la dans l'onglet Candidatures."
+                        } else {
+                            "$nombre candidatures créées : suis-les dans l'onglet Candidatures."
+                        }
+                    )
+                }
+                is Resource.Error -> _state.value = _state.value.copy(messageGroupe = result.message ?: "Erreur inattendue")
+            }
+        }.launchIn(viewModelScope)
+    }
+
+    fun effacerMessageGroupe() {
+        _state.value = _state.value.copy(messageGroupe = "")
+    }
+
+    private fun observerPourCandidatureGroupee() {
+        getOffresUseCase(FiltresOffres()).onEach { result ->
+            offresOuvertes = result.data?.offres ?: return@onEach
+            calculerCandidatureGroupee()
+        }.launchIn(viewModelScope)
+        getCandidaturesUseCase().onEach { result ->
+            val cache = result.data ?: return@onEach
+            // Une candidature refusée à sa création peut être retentée
+            dejaPostulees = cache.candidatures
+                .filterNot { it.syncStatus == SyncStatus.FAILED && it.serveurId == null }
+                .map { it.offreId }
+                .toSet()
+            calculerCandidatureGroupee()
+        }.launchIn(viewModelScope)
+    }
+
+    private fun calculerCandidatureGroupee() {
+        val domaines = domainesPourCandidatureGroupee(offresOuvertes, dejaPostulees)
+        _state.value = _state.value.copy(
+            candidatureGroupee = domaines.associateWith { offresPourCandidatureGroupee(offresOuvertes, it, dejaPostulees) }
+        )
     }
 
     fun onFiltresChange(filtres: FiltresOffres) {

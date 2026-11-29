@@ -2,6 +2,10 @@ package com.postuli.app.data.data_sources.remote
 
 import com.postuli.app.common.Constants
 import com.postuli.app.data.data_sources.remote.dto.AuthResponseDto
+import com.postuli.app.data.data_sources.remote.dto.BatchRequestDto
+import com.postuli.app.data.data_sources.remote.dto.BatchResultDto
+import com.postuli.app.data.data_sources.remote.dto.CandidatureDto
+import com.postuli.app.data.data_sources.remote.dto.CandidatureRequestDto
 import com.postuli.app.data.data_sources.remote.dto.DocumentDto
 import com.postuli.app.data.data_sources.remote.dto.DossierDto
 import com.postuli.app.data.data_sources.remote.dto.DossierRequestDto
@@ -9,6 +13,7 @@ import com.postuli.app.data.data_sources.remote.dto.LoginRequestDto
 import com.postuli.app.data.data_sources.remote.dto.OffreDetailDto
 import com.postuli.app.data.data_sources.remote.dto.OffreDto
 import com.postuli.app.data.data_sources.remote.dto.RegisterRequestDto
+import com.postuli.app.data.data_sources.remote.dto.StatutRequestDto
 import okhttp3.MultipartBody
 import okhttp3.RequestBody
 import retrofit2.Response
@@ -16,6 +21,7 @@ import retrofit2.http.Body
 import retrofit2.http.DELETE
 import retrofit2.http.GET
 import retrofit2.http.Multipart
+import retrofit2.http.PATCH
 import retrofit2.http.POST
 import retrofit2.http.PUT
 import retrofit2.http.Part
@@ -60,4 +66,20 @@ interface PostuliApi {
     /** 204 si supprimée ; Response permet de lire le code (404 = déjà absente) sans exception. */
     @DELETE("dossier/documents/{id}")
     suspend fun supprimerDocument(@Path("id") documentId: Long): Response<Unit>
+
+    /** Mes candidatures, la date limite la plus proche d'abord. */
+    @GET("candidatures")
+    suspend fun getCandidatures(): List<CandidatureDto>
+
+    /** Postuler à une offre (BF16) ; le score est celui du juge de l'app, enregistré sans recalcul. */
+    @POST("candidatures")
+    suspend fun postuler(@Body requete: CandidatureRequestDto): CandidatureDto
+
+    /** Postuler à plusieurs offres (BF17) : un refus n'annule pas les autres. */
+    @POST("candidatures/batch")
+    suspend fun postulerGroupe(@Body requete: BatchRequestDto): BatchResultDto
+
+    /** Mise à jour du statut par l'étudiante (section 10). */
+    @PATCH("candidatures/{id}/statut")
+    suspend fun changerStatut(@Path("id") candidatureId: Long, @Body requete: StatutRequestDto): CandidatureDto
 }

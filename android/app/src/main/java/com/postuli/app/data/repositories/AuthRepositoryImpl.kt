@@ -18,7 +18,8 @@ import javax.inject.Inject
 class AuthRepositoryImpl @Inject constructor(
     private val api: PostuliApi,
     private val tokenStore: TokenStore,
-    private val dossierRepository: DossierRepository
+    private val dossierRepository: DossierRepository,
+    private val candidatureRepository: CandidatureRepository
 ) : AuthRepository {
 
     override suspend fun seConnecter(email: String, motDePasse: String): Etudiant {
@@ -34,12 +35,14 @@ class AuthRepositoryImpl @Inject constructor(
     override suspend fun seDeconnecter() {
         tokenStore.effacer()
         dossierRepository.effacerDonneesLocales()
+        candidatureRepository.effacerDonneesLocales()
     }
 
     private suspend fun enregistrerSession(reponse: AuthResponseDto): Etudiant {
         val etudiant = reponse.etudiant.toEtudiant()
         tokenStore.enregistrer(reponse.token, etudiant)
         dossierRepository.preparerSession(etudiant.id)
+        candidatureRepository.preparerSession(etudiant.id)
         return etudiant
     }
 }

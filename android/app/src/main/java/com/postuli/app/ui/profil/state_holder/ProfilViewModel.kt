@@ -6,6 +6,7 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.postuli.app.common.Resource
 import com.postuli.app.domain.models.SyncStatus
+import com.postuli.app.domain.use_cases.GetCandidaturesUseCase
 import com.postuli.app.domain.use_cases.GetDossierUseCase
 import com.postuli.app.domain.use_cases.GetEtudiantConnecteUseCase
 import com.postuli.app.domain.use_cases.SeDeconnecterUseCase
@@ -19,8 +20,12 @@ import javax.inject.Inject
 class ProfilViewModel @Inject constructor(
     private val getEtudiantConnecteUseCase: GetEtudiantConnecteUseCase,
     private val seDeconnecterUseCase: SeDeconnecterUseCase,
-    private val getDossierUseCase: GetDossierUseCase
+    private val getDossierUseCase: GetDossierUseCase,
+    private val getCandidaturesUseCase: GetCandidaturesUseCase
 ) : ViewModel() {
+
+    private var dossierEnAttente = false
+    private var candidaturesEnAttente = false
     private val _state = mutableStateOf(ProfilState())
     val state: State<ProfilState> = _state
 
@@ -29,13 +34,21 @@ class ProfilViewModel @Inject constructor(
         surveillerEnvois()
     }
 
-    /** Suit le cache du dossier pour prévenir avant une déconnexion qui effacerait des modifications non envoyées. */
+    /**
+     * Suit le dossier et les candidatures du cache pour prévenir avant une déconnexion qui effacerait
+     * des modifications pas encore envoyées.
+     */
     private fun surveillerEnvois() {
         getDossierUseCase().onEach { result ->
             val complet = result.data ?: return@onEach
-            val enAttente = complet.dossier?.syncStatus == SyncStatus.PENDING ||
+            dossierEnAttente = complet.dossier?.syncStatus == SyncStatus.PENDING ||
                 complet.documents.any { it.syncStatus == SyncStatus.PENDING }
-            _state.value = _state.value.copy(modificationsEnAttente = enAttente)
+            _state.value = _state.value.copy(modificationsEnAttente = dossierEnAttente || candidaturesEnAttente)
+        }.launchIn(viewModelScope)
+        getCandidaturesUseCase().onEach { result ->
+            val cache = result.data ?: return@onEach
+            candidaturesEnAttente = cache.candidatures.any { it.syncStatus == SyncStatus.PENDING }
+            _state.value = _state.value.copy(modificationsEnAttente = dossierEnAttente || candidaturesEnAttente)
         }.launchIn(viewModelScope)
     }
 

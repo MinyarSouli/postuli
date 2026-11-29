@@ -1,0 +1,398 @@
+{
+  "formatVersion": 1,
+  "database": {
+    "version": 2,
+    "identityHash": "fda26cc6f214e69847b1f0181b78a716",
+    "entities": [
+      {
+        "tableName": "offre",
+        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`id` INTEGER NOT NULL, `titre` TEXT NOT NULL, `type` TEXT, `domaine` TEXT, `etablissementId` INTEGER NOT NULL, `etablissementNom` TEXT NOT NULL, `etablissementVille` TEXT NOT NULL, `etablissementSiteWeb` TEXT, `nbPlaces` INTEGER, `dateOuverture` TEXT, `dateLimite` TEXT, `statut` TEXT, `lienOfficiel` TEXT, `conditionsJson` TEXT, `piecesJson` TEXT, `formuleJson` TEXT, `seuilAnneePrecedente` REAL, `lastFetchedAt` INTEGER NOT NULL, `detailFetchedAt` INTEGER, PRIMARY KEY(`id`))",
+        "fields": [
+          {
+            "fieldPath": "id",
+            "columnName": "id",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "titre",
+            "columnName": "titre",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "type",
+            "columnName": "type",
+            "affinity": "TEXT",
+            "notNull": false
+          },
+          {
+            "fieldPath": "domaine",
+            "columnName": "domaine",
+            "affinity": "TEXT",
+            "notNull": false
+          },
+          {
+            "fieldPath": "etablissementId",
+            "columnName": "etablissementId",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "etablissementNom",
+            "columnName": "etablissementNom",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "etablissementVille",
+            "columnName": "etablissementVille",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "etablissementSiteWeb",
+            "columnName": "etablissementSiteWeb",
+            "affinity": "TEXT",
+            "notNull": false
+          },
+          {
+            "fieldPath": "nbPlaces",
+            "columnName": "nbPlaces",
+            "affinity": "INTEGER",
+            "notNull": false
+          },
+          {
+            "fieldPath": "dateOuverture",
+            "columnName": "dateOuverture",
+            "affinity": "TEXT",
+            "notNull": false
+          },
+          {
+            "fieldPath": "dateLimite",
+            "columnName": "dateLimite",
+            "affinity": "TEXT",
+            "notNull": false
+          },
+          {
+            "fieldPath": "statut",
+            "columnName": "statut",
+            "affinity": "TEXT",
+            "notNull": false
+          },
+          {
+            "fieldPath": "lienOfficiel",
+            "columnName": "lienOfficiel",
+            "affinity": "TEXT",
+            "notNull": false
+          },
+          {
+            "fieldPath": "conditionsJson",
+            "columnName": "conditionsJson",
+            "affinity": "TEXT",
+            "notNull": false
+          },
+          {
+            "fieldPath": "piecesJson",
+            "columnName": "piecesJson",
+            "affinity": "TEXT",
+            "notNull": false
+          },
+          {
+            "fieldPath": "formuleJson",
+            "columnName": "formuleJson",
+            "affinity": "TEXT",
+            "notNull": false
+          },
+          {
+            "fieldPath": "seuilAnneePrecedente",
+            "columnName": "seuilAnneePrecedente",
+            "affinity": "REAL",
+            "notNull": false
+          },
+          {
+            "fieldPath": "lastFetchedAt",
+            "columnName": "lastFetchedAt",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "detailFetchedAt",
+            "columnName": "detailFetchedAt",
+            "affinity": "INTEGER",
+            "notNull": false
+          }
+        ],
+        "primaryKey": {
+          "autoGenerate": false,
+          "columnNames": [
+            "id"
+          ]
+        },
+        "indices": [],
+        "foreignKeys": []
+      },
+      {
+        "tableName": "dossier",
+        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`etudiantId` INTEGER NOT NULL, `cin` TEXT, `dateNaissance` TEXT, `lieuNaissance` TEXT, `telephone` TEXT, `adresse` TEXT, `bacSection` TEXT, `bacAnnee` INTEGER, `bacMoyenne` REAL, `licence` TEXT, `parcours` TEXT, `etablissementOrigine` TEXT, `moyL1` REAL, `moyL2` REAL, `moyL3` REAL, `mention` TEXT, `session` TEXT, `nbRedoublements` INTEGER, `anneeObtention` INTEGER, `domainesJson` TEXT NOT NULL, `typesSouhaitesJson` TEXT NOT NULL, `villesJson` TEXT NOT NULL, `version` INTEGER NOT NULL, `syncStatus` TEXT NOT NULL, `messageErreur` TEXT, `localUpdatedAt` INTEGER NOT NULL, `lastFetchedAt` INTEGER NOT NULL, PRIMARY KEY(`etudiantId`))",
+        "fields": [
+          {
+            "fieldPath": "etudiantId",
+            "columnName": "etudiantId",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "cin",
+            "columnName": "cin",
+            "affinity": "TEXT",
+            "notNull": false
+          },
+          {
+            "fieldPath": "dateNaissance",
+            "columnName": "dateNaissance",
+            "affinity": "TEXT",
+            "notNull": false
+          },
+          {
+            "fieldPath": "lieuNaissance",
+            "columnName": "lieuNaissance",
+            "affinity": "TEXT",
+            "notNull": false
+          },
+          {
+            "fieldPath": "telephone",
+            "columnName": "telephone",
+            "affinity": "TEXT",
+            "notNull": false
+          },
+          {
+            "fieldPath": "adresse",
+            "columnName": "adresse",
+            "affinity": "TEXT",
+            "notNull": false
+          },
+          {
+            "fieldPath": "bacSection",
+            "columnName": "bacSection",
+            "affinity": "TEXT",
+            "notNull": false
+          },
+          {
+            "fieldPath": "bacAnnee",
+            "columnName": "bacAnnee",
+            "affinity": "INTEGER",
+            "notNull": false
+          },
+          {
+            "fieldPath": "bacMoyenne",
+            "columnName": "bacMoyenne",
+            "affinity": "REAL",
+            "notNull": false
+          },
+          {
+            "fieldPath": "licence",
+            "columnName": "licence",
+            "affinity": "TEXT",
+            "notNull": false
+          },
+          {
+            "fieldPath": "parcours",
+            "columnName": "parcours",
+            "affinity": "TEXT",
+            "notNull": false
+          },
+          {
+            "fieldPath": "etablissementOrigine",
+            "columnName": "etablissementOrigine",
+            "affinity": "TEXT",
+            "notNull": false
+          },
+          {
+            "fieldPath": "moyL1",
+            "columnName": "moyL1",
+            "affinity": "REAL",
+            "notNull": false
+          },
+          {
+            "fieldPath": "moyL2",
+            "columnName": "moyL2",
+            "affinity": "REAL",
+            "notNull": false
+          },
+          {
+            "fieldPath": "moyL3",
+            "columnName": "moyL3",
+            "affinity": "REAL",
+            "notNull": false
+          },
+          {
+            "fieldPath": "mention",
+            "columnName": "mention",
+            "affinity": "TEXT",
+            "notNull": false
+          },
+          {
+            "fieldPath": "session",
+            "columnName": "session",
+            "affinity": "TEXT",
+            "notNull": false
+          },
+          {
+            "fieldPath": "nbRedoublements",
+            "columnName": "nbRedoublements",
+            "affinity": "INTEGER",
+            "notNull": false
+          },
+          {
+            "fieldPath": "anneeObtention",
+            "columnName": "anneeObtention",
+            "affinity": "INTEGER",
+            "notNull": false
+          },
+          {
+            "fieldPath": "domainesJson",
+            "columnName": "domainesJson",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "typesSouhaitesJson",
+            "columnName": "typesSouhaitesJson",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "villesJson",
+            "columnName": "villesJson",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "version",
+            "columnName": "version",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "syncStatus",
+            "columnName": "syncStatus",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "messageErreur",
+            "columnName": "messageErreur",
+            "affinity": "TEXT",
+            "notNull": false
+          },
+          {
+            "fieldPath": "localUpdatedAt",
+            "columnName": "localUpdatedAt",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "lastFetchedAt",
+            "columnName": "lastFetchedAt",
+            "affinity": "INTEGER",
+            "notNull": true
+          }
+        ],
+        "primaryKey": {
+          "autoGenerate": false,
+          "columnNames": [
+            "etudiantId"
+          ]
+        },
+        "indices": [],
+        "foreignKeys": []
+      },
+      {
+        "tableName": "document",
+        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`type` TEXT NOT NULL, `etudiantId` INTEGER NOT NULL, `serveurId` INTEGER, `nomFichier` TEXT NOT NULL, `taille` INTEGER NOT NULL, `cheminLocal` TEXT, `ajouteLe` INTEGER, `syncStatus` TEXT NOT NULL, `messageErreur` TEXT, `suppressionDemandee` INTEGER NOT NULL, `localUpdatedAt` INTEGER NOT NULL, PRIMARY KEY(`type`))",
+        "fields": [
+          {
+            "fieldPath": "type",
+            "columnName": "type",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "etudiantId",
+            "columnName": "etudiantId",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "serveurId",
+            "columnName": "serveurId",
+            "affinity": "INTEGER",
+            "notNull": false
+          },
+          {
+            "fieldPath": "nomFichier",
+            "columnName": "nomFichier",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "taille",
+            "columnName": "taille",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "cheminLocal",
+            "columnName": "cheminLocal",
+            "affinity": "TEXT",
+            "notNull": false
+          },
+          {
+            "fieldPath": "ajouteLe",
+            "columnName": "ajouteLe",
+            "affinity": "INTEGER",
+            "notNull": false
+          },
+          {
+            "fieldPath": "syncStatus",
+            "columnName": "syncStatus",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "messageErreur",
+            "columnName": "messageErreur",
+            "affinity": "TEXT",
+            "notNull": false
+          },
+          {
+            "fieldPath": "suppressionDemandee",
+            "columnName": "suppressionDemandee",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "localUpdatedAt",
+            "columnName": "localUpdatedAt",
+            "affinity": "INTEGER",
+            "notNull": true
+          }
+        ],
+        "primaryKey": {
+          "autoGenerate": false,
+          "columnNames": [
+            "type"
+          ]
+        },
+        "indices": [],
+        "foreignKeys": []
+      }
+    ],
+    "views": [],
+    "setupQueries": [
+      "CREATE TABLE IF NOT EXISTS room_master_table (id INTEGER PRIMARY KEY,identity_hash TEXT)",
+      "INSERT OR REPLACE INTO room_master_table (id,identity_hash) VALUES(42, 'fda26cc6f214e69847b1f0181b78a716')"
+    ]
+  }
+}

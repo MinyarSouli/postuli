@@ -137,11 +137,11 @@ fun ProfilScreen(
             text = {
                 Text(
                     if (state.modificationsEnAttente) {
-                        "Des modifications de ton dossier ne sont pas encore envoyées : elles seront perdues. " +
+                        "Des modifications (dossier ou candidatures) ne sont pas encore envoyées : elles seront perdues. " +
                             "Connecte-toi à Internet et attends l'envoi pour les garder."
                     } else {
                         "Tu devras saisir ton email et ton mot de passe pour revenir. " +
-                            "Ton dossier sera effacé du téléphone (il reste sur le serveur)."
+                            "Ton dossier et tes candidatures seront effacés du téléphone (ils restent sur le serveur)."
                     }
                 )
             },

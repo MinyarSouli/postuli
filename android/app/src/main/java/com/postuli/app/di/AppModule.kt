@@ -12,6 +12,7 @@ import com.postuli.app.common.Constants
 import com.postuli.app.data.data_sources.local.PostuliLocalDB
 import com.postuli.app.data.data_sources.local.StockageDocuments
 import com.postuli.app.data.data_sources.local.TokenStore
+import com.postuli.app.data.data_sources.local.dao.CandidatureDao
 import com.postuli.app.data.data_sources.local.dao.DocumentDao
 import com.postuli.app.data.data_sources.local.dao.DossierDao
 import com.postuli.app.data.data_sources.local.dao.OffreDao
@@ -19,10 +20,13 @@ import com.postuli.app.data.data_sources.remote.AuthInterceptor
 import com.postuli.app.data.data_sources.remote.PostuliApi
 import com.postuli.app.data.repositories.AuthRepository
 import com.postuli.app.data.repositories.AuthRepositoryImpl
+import com.postuli.app.data.repositories.CandidatureRepository
+import com.postuli.app.data.repositories.CandidatureRepositoryImpl
 import com.postuli.app.data.repositories.DossierRepository
 import com.postuli.app.data.repositories.DossierRepositoryImpl
 import com.postuli.app.data.repositories.OffreRepository
 import com.postuli.app.data.repositories.OffreRepositoryImpl
+import com.postuli.app.data.sync.SynchronisationCandidatures
 import dagger.Module
 import dagger.Provides
 import dagger.hilt.InstallIn
@@ -82,9 +86,10 @@ object AppModule {
     fun provideAuthRepository(
         api: PostuliApi,
         tokenStore: TokenStore,
-        dossierRepository: DossierRepository
+        dossierRepository: DossierRepository,
+        candidatureRepository: CandidatureRepository
     ): AuthRepository {
-        return AuthRepositoryImpl(api, tokenStore, dossierRepository)
+        return AuthRepositoryImpl(api, tokenStore, dossierRepository, candidatureRepository)
     }
 
     @Provides
@@ -112,6 +117,25 @@ object AppModule {
     @Singleton
     fun provideDocumentDao(db: PostuliLocalDB): DocumentDao {
         return db.documentDao
+    }
+
+    @Provides
+    @Singleton
+    fun provideCandidatureDao(db: PostuliLocalDB): CandidatureDao {
+        return db.candidatureDao
+    }
+
+    @Provides
+    @Singleton
+    fun provideCandidatureRepository(
+        db: PostuliLocalDB,
+        candidatureDao: CandidatureDao,
+        offreDao: OffreDao,
+        synchronisation: SynchronisationCandidatures,
+        tokenStore: TokenStore,
+        workManager: WorkManager
+    ): CandidatureRepository {
+        return CandidatureRepositoryImpl(db, candidatureDao, offreDao, synchronisation, tokenStore, workManager)
     }
 
     @Provides

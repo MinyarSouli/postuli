@@ -33,7 +33,8 @@ import java.util.concurrent.TimeUnit
 
 /**
  * Envoie au serveur ce qui a été modifié sur le téléphone (section 4.4), même si l'app est fermée :
- * 1. le dossier PENDING (PUT /dossier) ; 2. les pièces supprimées (DELETE) ; 3. les pièces choisies (POST multipart).
+ * 1. le dossier PENDING (PUT /dossier) ; 2. les pièces supprimées (DELETE) ; 3. les pièces choisies (POST multipart) ;
+ * 4. la file d'attente des candidatures (postuler, changer de statut), voir SynchronisationCandidatures.
  * - réussite → SYNCED ;
  * - refus du serveur (400, 422...) → FAILED avec son message : réessayer ne servirait à rien, l'étudiante doit corriger ;
  * - pas de réseau ou serveur en panne → Result.retry() : WorkManager relance plus tard (attente de plus en plus longue).
@@ -45,7 +46,8 @@ class SyncWorker @AssistedInject constructor(
     @Assisted params: WorkerParameters,
     private val api: PostuliApi,
     private val dossierDao: DossierDao,
-    private val documentDao: DocumentDao
+    private val documentDao: DocumentDao,
+    private val candidatures: SynchronisationCandidatures
 ) : CoroutineWorker(context, params) {
 
     override suspend fun doWork(): Result {
@@ -53,6 +55,8 @@ class SyncWorker @AssistedInject constructor(
             envoyerDossier()
             envoyerSuppressions()
             envoyerPieces()
+            // Le dossier part AVANT les candidatures : le serveur copie le dossier à jour dans chaque candidature (BF8)
+            candidatures.envoyerOperationsEnAttente()?.let { etudiantId -> candidatures.relire(etudiantId) }
             Result.success()
         } catch (e: IOException) {
             Result.retry()
