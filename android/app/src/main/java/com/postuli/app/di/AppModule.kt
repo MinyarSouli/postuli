@@ -1,0 +1,74 @@
+package com.postuli.app.di
+
+import android.content.Context
+import androidx.datastore.core.DataStore
+import androidx.datastore.preferences.core.PreferenceDataStoreFactory
+import androidx.datastore.preferences.core.Preferences
+import androidx.datastore.preferences.preferencesDataStoreFile
+import com.postuli.app.BuildConfig
+import com.postuli.app.common.Constants
+import com.postuli.app.data.data_sources.local.TokenStore
+import com.postuli.app.data.data_sources.remote.AuthInterceptor
+import com.postuli.app.data.data_sources.remote.PostuliApi
+import com.postuli.app.data.repositories.AuthRepository
+import com.postuli.app.data.repositories.AuthRepositoryImpl
+import dagger.Module
+import dagger.Provides
+import dagger.hilt.InstallIn
+import dagger.hilt.android.qualifiers.ApplicationContext
+import dagger.hilt.components.SingletonComponent
+import okhttp3.OkHttpClient
+import okhttp3.logging.HttpLoggingInterceptor
+import retrofit2.Retrofit
+import retrofit2.converter.gson.GsonConverterFactory
+import javax.inject.Singleton
+
+/** Recettes de fabrication des objets partagés de l'app (comme AppModule dans Crypto). */
+@Module
+@InstallIn(SingletonComponent::class)
+object AppModule {
+
+    @Provides
+    @Singleton
+    fun provideDataStore(@ApplicationContext context: Context): DataStore<Preferences> {
+        return PreferenceDataStoreFactory.create(
+            produceFile = { context.preferencesDataStoreFile("session") }
+        )
+    }
+
+    @Provides
+    @Singleton
+    fun provideTokenStore(dataStore: DataStore<Preferences>): TokenStore {
+        return TokenStore(dataStore)
+    }
+
+    @Provides
+    @Singleton
+    fun provideOkHttpClient(tokenStore: TokenStore): OkHttpClient {
+        // BASIC : méthode, URL, code et durée seulement (ni mot de passe ni jeton dans Logcat)
+        val journal = HttpLoggingInterceptor().apply {
+            level = if (BuildConfig.DEBUG) HttpLoggingInterceptor.Level.BASIC else HttpLoggingInterceptor.Level.NONE
+        }
+        return OkHttpClient.Builder()
+            .addInterceptor(AuthInterceptor(tokenStore))
+            .addInterceptor(journal)
+            .build()
+    }
+
+    @Provides
+    @Singleton
+    fun providePostuliApi(client: OkHttpClient): PostuliApi {
+        return Retrofit.Builder()
+            .baseUrl(Constants.BASE_URL)
+            .client(client)
+            .addConverterFactory(GsonConverterFactory.create())
+            .build()
+            .create(PostuliApi::class.java)
+    }
+
+    @Provides
+    @Singleton
+    fun provideAuthRepository(api: PostuliApi, tokenStore: TokenStore): AuthRepository {
+        return AuthRepositoryImpl(api, tokenStore)
+    }
+}

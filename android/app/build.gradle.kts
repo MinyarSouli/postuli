@@ -40,6 +40,8 @@ android {
     }
     buildFeatures {
         compose = true
+        // BuildConfig.DEBUG : le journal réseau n'est actif qu'en version de développement
+        buildConfig = true
     }
 }
 
@@ -60,6 +62,16 @@ dependencies {
     // Hilt (injection de dépendances) ; son code est généré à la compilation par KSP
     implementation(libs.hilt.android)
     ksp(libs.hilt.compiler)
+    implementation(libs.androidx.hilt.navigation.compose)
+
+    // Réseau : Retrofit + Gson, OkHttp et son journal
+    implementation(libs.retrofit)
+    implementation(libs.retrofit.converter.gson)
+    implementation(libs.okhttp)
+    implementation(libs.okhttp.logging.interceptor)
+
+    // DataStore : jeton JWT et étudiante connectée
+    implementation(libs.androidx.datastore.preferences)
 
     testImplementation(libs.junit)
     androidTestImplementation(libs.androidx.junit)

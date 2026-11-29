@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+    Version de développement (debug) : HTTP en clair autorisé UNIQUEMENT vers le backend lancé sur le PC.
+    Si l'adresse IP Wi-Fi du PC change, la modifier ici ET dans common/Constants.kt (BASE_URL).
+-->
+<network-security-config>
+    <base-config cleartextTrafficPermitted="false" />
+    <domain-config cleartextTrafficPermitted="true">
+        <!-- Le PC sur le Wi-Fi (vrai téléphone) -->
+        <domain includeSubdomains="false">192.168.1.37</domain>
+        <!-- Le PC vu depuis l'émulateur Android -->
+        <domain includeSubdomains="false">10.0.2.2</domain>
+    </domain-config>
+</network-security-config>

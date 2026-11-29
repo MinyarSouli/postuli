@@ -1,0 +1,38 @@
+package com.postuli.app.data.repositories
+
+import com.postuli.app.data.data_sources.local.TokenStore
+import com.postuli.app.data.data_sources.remote.PostuliApi
+import com.postuli.app.data.data_sources.remote.dto.AuthResponseDto
+import com.postuli.app.data.data_sources.remote.dto.LoginRequestDto
+import com.postuli.app.data.data_sources.remote.dto.RegisterRequestDto
+import com.postuli.app.data.data_sources.remote.dto.toEtudiant
+import com.postuli.app.domain.models.Etudiant
+import kotlinx.coroutines.flow.Flow
+import javax.inject.Inject
+
+/** Appelle l'API d'authentification puis garde la session dans TokenStore (comme CoinRepositoryImpl). */
+class AuthRepositoryImpl @Inject constructor(
+    private val api: PostuliApi,
+    private val tokenStore: TokenStore
+) : AuthRepository {
+
+    override suspend fun seConnecter(email: String, motDePasse: String): Etudiant {
+        return enregistrerSession(api.login(LoginRequestDto(email, motDePasse)))
+    }
+
+    override suspend fun sInscrire(nom: String, prenom: String, email: String, motDePasse: String): Etudiant {
+        return enregistrerSession(api.register(RegisterRequestDto(nom, prenom, email, motDePasse)))
+    }
+
+    override fun getEtudiantConnecte(): Flow<Etudiant?> = tokenStore.etudiant
+
+    override suspend fun seDeconnecter() {
+        tokenStore.effacer()
+    }
+
+    private suspend fun enregistrerSession(reponse: AuthResponseDto): Etudiant {
+        val etudiant = reponse.etudiant.toEtudiant()
+        tokenStore.enregistrer(reponse.token, etudiant)
+        return etudiant
+    }
+}

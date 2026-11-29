@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+    Version de production (release) : aucun trafic HTTP en clair, seulement HTTPS.
+    En développement (debug), ce fichier est remplacé par app/src/debug/res/xml/network_security_config.xml.
+-->
+<network-security-config>
+    <base-config cleartextTrafficPermitted="false" />
+</network-security-config>

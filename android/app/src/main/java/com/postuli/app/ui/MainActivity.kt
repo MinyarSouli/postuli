@@ -14,6 +14,8 @@ import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
+import com.postuli.app.ui.auth.ui_elements.ConnexionScreen
+import com.postuli.app.ui.auth.ui_elements.InscriptionScreen
 import com.postuli.app.ui.candidature_list.ui_elements.CandidatureListScreen
 import com.postuli.app.ui.dossier.ui_elements.DossierScreen
 import com.postuli.app.ui.offre_list.ui_elements.OffreListScreen
@@ -63,12 +65,43 @@ class MainActivity : ComponentActivity() {
                         modifier = Modifier.padding(innerPadding)
                     ) {
                         composable(route = Screen.SplashScreen.route) {
-                            SplashScreen(onTermine = {
-                                navController.navigate(Screen.OffreListScreen.route) {
+                            SplashScreen(onTermine = { estConnecte ->
+                                val destination = if (estConnecte) {
+                                    Screen.OffreListScreen.route
+                                } else {
+                                    Screen.ConnexionScreen.route
+                                }
+                                navController.navigate(destination) {
                                     // Le retour arrière ne doit jamais revenir sur l'écran de démarrage
                                     popUpTo(Screen.SplashScreen.route) { inclusive = true }
                                 }
                             })
+                        }
+                        composable(route = Screen.ConnexionScreen.route) {
+                            ConnexionScreen(
+                                onConnecte = {
+                                    navController.navigate(Screen.OffreListScreen.route) {
+                                        // Une fois connectée, le retour arrière ne revient pas à la connexion
+                                        popUpTo(Screen.ConnexionScreen.route) { inclusive = true }
+                                    }
+                                },
+                                onCreerCompte = {
+                                    navController.navigate(Screen.InscriptionScreen.route) {
+                                        launchSingleTop = true
+                                    }
+                                }
+                            )
+                        }
+                        composable(route = Screen.InscriptionScreen.route) {
+                            InscriptionScreen(
+                                onInscrit = {
+                                    navController.navigate(Screen.OffreListScreen.route) {
+                                        // Retire Inscription ET Connexion (en dessous) de la pile
+                                        popUpTo(Screen.ConnexionScreen.route) { inclusive = true }
+                                    }
+                                },
+                                onRetourConnexion = { navController.popBackStack() }
+                            )
                         }
                         composable(route = Screen.OffreListScreen.route) {
                             OffreListScreen()
@@ -80,7 +113,12 @@ class MainActivity : ComponentActivity() {
                             CandidatureListScreen()
                         }
                         composable(route = Screen.ProfilScreen.route) {
-                            ProfilScreen()
+                            ProfilScreen(onDeconnecte = {
+                                navController.navigate(Screen.ConnexionScreen.route) {
+                                    // Vide toute la pile : après la déconnexion, aucun écran protégé n'est accessible
+                                    popUpTo(navController.graph.id) { inclusive = true }
+                                }
+                            })
                         }
                     }
                 }

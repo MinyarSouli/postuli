@@ -2,11 +2,17 @@ package com.postuli.app.common
 
 object Constants {
     /**
-     * Adresse de l'API. 10.0.2.2 = le PC vu depuis l'émulateur ; pour le vrai téléphone,
-     * elle sera remplacée par l'adresse IP du PC en phase 8.
+     * Adresse de l'API, vue depuis le téléphone.
+     * - Vrai téléphone sur le même Wi-Fi : http://<IP Wi-Fi du PC>:8080/api/v1/ (ipconfig → « Carte réseau sans fil Wi-Fi »).
+     * - Émulateur : http://10.0.2.2:8080/api/v1/ (10.0.2.2 = le PC vu depuis l'émulateur).
+     * Si l'IP du PC change, la modifier ici ET dans app/src/debug/res/xml/network_security_config.xml.
      */
-    const val BASE_URL = "http://10.0.2.2:8080/api/v1/"
+    const val BASE_URL = "http://192.168.1.37:8080/api/v1/"
 
     /** Nom du paramètre de navigation qui porte l'identifiant d'une offre (écran de détail, phase 9). */
     const val PARAM_OFFRE_ID = "offreId"
+
+    /** Message affiché quand le serveur ne répond pas (pas de réseau, backend arrêté, pare-feu). */
+    const val MESSAGE_SERVEUR_INJOIGNABLE =
+        "Impossible de joindre le serveur. Vérifie ta connexion Wi-Fi et que le serveur est lancé."
 }

@@ -13,14 +13,20 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import androidx.hilt.navigation.compose.hiltViewModel
 import com.postuli.app.R
+import com.postuli.app.ui.splash.state_holder.SplashViewModel
 import com.postuli.app.ui.theme.PostuliBleu
 import kotlinx.coroutines.delay
 
@@ -29,16 +35,28 @@ private const val DUREE_SPLASH_MS = 1500L
 
 /**
  * Écran de démarrage : logo, nom et slogan sur le bleu du logo (le même en thème clair et sombre).
- * Après un court instant, il prévient MainActivity, qui ouvre l'onglet Offres
- * (à partir de la phase 8 : l'écran de connexion si aucune session n'est enregistrée).
+ * Pendant ce temps, SplashViewModel lit la session ; ensuite l'écran prévient MainActivity,
+ * qui ouvre l'onglet Offres (jeton enregistré) ou l'écran de connexion.
  */
 @Composable
-fun SplashScreen(onTermine: () -> Unit) {
+fun SplashScreen(
+    onTermine: (estConnecte: Boolean) -> Unit,
+    viewModel: SplashViewModel = hiltViewModel()
+) {
+    val state = viewModel.state.value
     // Toujours appeler la dernière version de onTermine, même si l'écran est recomposé pendant l'attente
     val terminer = rememberUpdatedState(onTermine)
+    var delaiEcoule by remember { mutableStateOf(false) }
     LaunchedEffect(Unit) {
         delay(DUREE_SPLASH_MS)
-        terminer.value()
+        delaiEcoule = true
+    }
+    // On part quand le logo a été vu ET que la session est lue (les deux, dans n'importe quel ordre)
+    LaunchedEffect(delaiEcoule, state.estConnecte) {
+        val estConnecte = state.estConnecte
+        if (delaiEcoule && estConnecte != null) {
+            terminer.value(estConnecte)
+        }
     }
 
     Column(
