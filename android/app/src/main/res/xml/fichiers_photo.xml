@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Dossier où l'appareil photo enregistre la photo d'un relevé (phase 19) : cache privé de l'app, effaçable. -->
+<paths>
+    <cache-path name="releves" path="releves/" />
+</paths>

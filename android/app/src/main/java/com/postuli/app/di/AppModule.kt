@@ -19,6 +19,7 @@ import com.postuli.app.data.data_sources.local.dao.DossierDao
 import com.postuli.app.data.data_sources.local.dao.OffreDao
 import com.postuli.app.data.data_sources.notification.NotificationsLocales
 import com.postuli.app.data.data_sources.notification.ServiceFcm
+import com.postuli.app.data.data_sources.ocr.MlKitTextRecognizer
 import com.postuli.app.data.data_sources.remote.AuthInterceptor
 import com.postuli.app.data.data_sources.remote.PostuliApi
 import com.postuli.app.data.repositories.AuthRepository
@@ -31,6 +32,8 @@ import com.postuli.app.data.repositories.DossierRepository
 import com.postuli.app.data.repositories.DossierRepositoryImpl
 import com.postuli.app.data.repositories.NotificationRepository
 import com.postuli.app.data.repositories.NotificationRepositoryImpl
+import com.postuli.app.data.repositories.OcrRepository
+import com.postuli.app.data.repositories.OcrRepositoryImpl
 import com.postuli.app.data.repositories.OffreRepository
 import com.postuli.app.data.repositories.OffreRepositoryImpl
 import com.postuli.app.data.sync.SynchronisationCandidatures
@@ -178,6 +181,18 @@ object AppModule {
         synchronisation: SynchronisationCandidatures
     ): AutofillRepository {
         return AutofillRepositoryImpl(api, candidatureDao, synchronisation)
+    }
+
+    @Provides
+    @Singleton
+    fun provideMlKitTextRecognizer(@ApplicationContext context: Context): MlKitTextRecognizer {
+        return MlKitTextRecognizer(context)
+    }
+
+    @Provides
+    @Singleton
+    fun provideOcrRepository(lecteur: MlKitTextRecognizer): OcrRepository {
+        return OcrRepositoryImpl(lecteur)
     }
 
     @Provides

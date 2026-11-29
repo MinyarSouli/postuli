@@ -23,6 +23,7 @@ work = "2.10.1"
 hiltWork = "1.2.0"
 firebaseBom = "33.7.0"
 googleServices = "4.4.2"
+mlkitTextRecognition = "16.0.1"
 
 [libraries]
 androidx-core-ktx = { group = "androidx.core", name = "core-ktx", version.ref = "coreKtx" }
@@ -70,6 +71,8 @@ androidx-hilt-compiler = { group = "androidx.hilt", name = "hilt-compiler", vers
 # Firebase Cloud Messaging : notifications push (actif seulement avec google-services.json, voir app/build.gradle.kts)
 firebase-bom = { group = "com.google.firebase", name = "firebase-bom", version.ref = "firebaseBom" }
 firebase-messaging = { group = "com.google.firebase", name = "firebase-messaging" }
+# ML Kit : reconnaissance de texte SUR le téléphone (modèle latin inclus dans l'app, marche sans Internet)
+mlkit-text-recognition = { group = "com.google.mlkit", name = "text-recognition", version.ref = "mlkitTextRecognition" }
 
 [plugins]
 android-application = { id = "com.android.application", version.ref = "agp" }

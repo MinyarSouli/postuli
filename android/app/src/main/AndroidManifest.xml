@@ -40,6 +40,17 @@
             </intent-filter>
         </service>
 
+        <!-- Photo d'un relevé de notes (phase 19) : l'appareil photo l'écrit dans le cache de l'app via ce partage -->
+        <provider
+            android:name="androidx.core.content.FileProvider"
+            android:authorities="${applicationId}.fichiers"
+            android:exported="false"
+            android:grantUriPermissions="true">
+            <meta-data
+                android:name="android.support.FILE_PROVIDER_PATHS"
+                android:resource="@xml/fichiers_photo" />
+        </provider>
+
         <!-- WorkManager est initialisé par PostuliApplication (fabrique Hilt pour SyncWorker), pas automatiquement -->
         <provider
             android:name="androidx.startup.InitializationProvider"

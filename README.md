@@ -25,7 +25,7 @@ Projet académique individuel réalisé par **Minyar Souli** (DSI, ISET Kélibia
 | Fonction | Détail |
 | --- | --- |
 | **Offres centralisées** | Liste filtrable (domaine, type, ville, ouvertes) et détail de chaque offre ; un **surveillant** visite les sites des établissements et propose les nouveaux appels à l'administrateur. |
-| **Dossier unique** | Informations personnelles, parcours, pièces (PDF, photo), préférences ; indicateur de complétude. |
+| **Dossier unique** | Informations personnelles, parcours, pièces (PDF, photo), préférences ; indicateur de complétude ; moyennes pré-remplies en scannant le relevé de notes (lecture du texte sur le téléphone, vérifiée avant tout enregistrement). |
 | **Le juge** | Éligibilité (Éligible, Non éligible avec la raison, Pièces manquantes, À compléter), score selon la formule de l'offre, chances (seulement si le seuil de l'année précédente est connu), classement par score. Calculé sur le téléphone, donc aussi hors ligne. |
 | **Candidatures** | Postuler en un clic ou en groupe ; suivi des statuts (À envoyer, Envoyée confirmée ou déclarée, En étude, Acceptée, Refusée, Liste d'attente) ; avertissement avant la date limite. |
 | **Notifications** | Nouvelles offres conformes aux préférences, rappels J−3 et J−1, envoi confirmé (FCM, et notifications locales qui marchent sans réseau). |
@@ -36,7 +36,7 @@ Projet académique individuel réalisé par **Minyar Souli** (DSI, ISET Kélibia
 
 | Partie | Technologies |
 | --- | --- |
-| Application Android | Kotlin, Jetpack Compose, Material 3, Navigation Compose, Hilt, Retrofit + OkHttp, Room, DataStore, WorkManager, WebView, Firebase Cloud Messaging |
+| Application Android | Kotlin, Jetpack Compose, Material 3, Navigation Compose, Hilt, Retrofit + OkHttp, Room, DataStore, WorkManager, WebView, Firebase Cloud Messaging, ML Kit Text Recognition (sur l'appareil) |
 | Backend | Java 17, Spring Boot (Web, Data JPA, Security, Validation, Thymeleaf), JWT (jjwt), Jsoup, Playwright for Java, Firebase Admin SDK, Maven |
 | Base de données | PostgreSQL 18 (H2 en mémoire pour les tests) |
 | Tests | JUnit, MockK (Android) ; JUnit 5, Spring Boot Test, MockMvc, H2 (backend) |

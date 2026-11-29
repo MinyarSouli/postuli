@@ -13,6 +13,7 @@ import com.postuli.app.domain.models.ValidationDossier
 import com.postuli.app.domain.use_cases.GetDossierUseCase
 import com.postuli.app.domain.use_cases.GetOffresUseCase
 import com.postuli.app.domain.use_cases.SaveDossierUseCase
+import com.postuli.app.domain.use_cases.ScannerReleveUseCase
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.launchIn
@@ -29,7 +30,8 @@ import javax.inject.Inject
 class FormulaireDossierViewModel @Inject constructor(
     private val getDossierUseCase: GetDossierUseCase,
     private val getOffresUseCase: GetOffresUseCase,
-    private val saveDossierUseCase: SaveDossierUseCase
+    private val saveDossierUseCase: SaveDossierUseCase,
+    private val scannerReleveUseCase: ScannerReleveUseCase
 ) : ViewModel() {
     private val _state = mutableStateOf(FormulaireDossierState())
     val state: State<FormulaireDossierState> = _state
@@ -73,6 +75,40 @@ class FormulaireDossierViewModel @Inject constructor(
 
     fun retirerVille(ville: String) {
         _state.value = _state.value.copy(villes = _state.value.villes - ville)
+    }
+
+    /** Scan d'un relevé (BF26) : [uri] = photo prise ou image choisie. Le résultat attend la vérification. */
+    fun scannerReleve(uri: String) {
+        scannerReleveUseCase(uri).onEach { result ->
+            when (result) {
+                is Resource.Loading -> _state.value = _state.value.copy(scanEnCours = true, erreurScan = "")
+                is Resource.Success -> _state.value = _state.value.copy(scanEnCours = false, moyennesScannees = result.data)
+                is Resource.Error -> _state.value = _state.value.copy(
+                    scanEnCours = false,
+                    erreurScan = result.message ?: "Erreur inattendue"
+                )
+            }
+        }.launchIn(viewModelScope)
+    }
+
+    /**
+     * L'étudiante a vérifié (et peut-être corrigé) les moyennes : elles remplissent les champs du formulaire.
+     * Rien n'est enregistré : il faut encore toucher « Enregistrer » (BF26 : rien sans sa validation).
+     * Un champ laissé vide ne remplace pas la valeur déjà saisie.
+     */
+    fun appliquerMoyennes(moyL1: String, moyL2: String, moyL3: String) {
+        val nouvelles = listOf(ChampDossier.MOY_L1 to moyL1, ChampDossier.MOY_L2 to moyL2, ChampDossier.MOY_L3 to moyL3)
+            .filter { it.second.isNotBlank() }
+            .associate { (champ, texte) -> champ to texte.trim() }
+        _state.value = _state.value.copy(
+            valeurs = _state.value.valeurs + nouvelles,
+            erreurs = _state.value.erreurs - nouvelles.keys,
+            moyennesScannees = null
+        )
+    }
+
+    fun fermerVerification() {
+        _state.value = _state.value.copy(moyennesScannees = null, erreurScan = "")
     }
 
     fun enregistrer() {

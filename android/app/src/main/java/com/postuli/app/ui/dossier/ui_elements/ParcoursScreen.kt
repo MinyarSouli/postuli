@@ -25,13 +25,25 @@ private val MENTIONS = listOf("P" to "Passable", "AB" to "Assez bien", "B" to "B
 
 private val SESSIONS = listOf("PRINCIPALE" to "Principale", "CONTROLE" to "Contrôle")
 
-/** Parcours du dossier (BF4) : bac, licence, moyennes, mention, session, redoublements. */
+/**
+ * Parcours du dossier (BF4) : bac, licence, moyennes, mention, session, redoublements.
+ * Les moyennes peuvent être pré-remplies en scannant le relevé de notes (BF26, bonus).
+ */
 @Composable
 fun ParcoursScreen(
     onRetour: () -> Unit,
     viewModel: FormulaireDossierViewModel = hiltViewModel()
 ) {
     val state = viewModel.state.value
+
+    // Vérification des moyennes lues sur le relevé (BF26) : rien ne change sans « Utiliser ces moyennes »
+    state.moyennesScannees?.let { moyennes ->
+        VerificationReleveDialog(
+            moyennes = moyennes,
+            onAppliquer = viewModel::appliquerMoyennes,
+            onAnnuler = viewModel::fermerVerification
+        )
+    }
 
     FormulaireSection(
         titre = "Parcours",
@@ -51,6 +63,7 @@ fun ParcoursScreen(
         ChampParcours(state, viewModel, ChampDossier.ANNEE_OBTENTION, "Année d'obtention", Icons.Outlined.Event, TypeSaisie.ENTIER)
 
         TitreGroupe("Résultats")
+        ScannerReleve(scanEnCours = state.scanEnCours, erreur = state.erreurScan, onImage = viewModel::scannerReleve)
         ChampParcours(state, viewModel, ChampDossier.MOY_L1, "Moyenne L1 (sur 20)", Icons.Outlined.Grade, TypeSaisie.DECIMAL)
         ChampParcours(state, viewModel, ChampDossier.MOY_L2, "Moyenne L2 (sur 20)", Icons.Outlined.Grade, TypeSaisie.DECIMAL)
         ChampParcours(state, viewModel, ChampDossier.MOY_L3, "Moyenne L3 (sur 20)", Icons.Outlined.Grade, TypeSaisie.DECIMAL)
