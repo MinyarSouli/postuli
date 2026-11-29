@@ -58,4 +58,30 @@ public class OffreService {
 		offre.setSource(SourceOffre.MANUELLE);
 		return offreMapper.toDetailDto(offreRepository.save(offre));
 	}
+
+	/**
+	 * Liste de l'administrateur : toutes les offres d'un statut (A_VALIDER = détectées par le surveillant, à compléter),
+	 * ou toutes si [statut] est null. Contrairement à la liste de l'étudiante, les offres A_VALIDER y figurent.
+	 */
+	public List<OffreResumeDto> listerOffresAdmin(StatutOffre statut) {
+		List<Offre> offres = statut == null
+				? offreRepository.findAllByOrderByIdAsc()
+				: offreRepository.findByStatutOrderByIdAsc(statut);
+		return offres.stream().map(offreMapper::toResumeDto).toList();
+	}
+
+	/**
+	 * Remplacement complet d'une offre par l'administrateur (PUT) : compléter une offre détectée, la valider
+	 * (statut OUVERTE) ou la fermer (FERMEE). La source (MANUELLE ou SURVEILLANT) ne change pas.
+	 */
+	@Transactional
+	public OffreDetailDto modifierOffre(Long id, OffreRequestDto requete) {
+		Offre offre = offreRepository.findById(id)
+				.orElseThrow(() -> new RessourceIntrouvableException("Aucune offre avec l'identifiant " + id + "."));
+		Etablissement etablissement = etablissementRepository.findById(requete.etablissementId())
+				.orElseThrow(() -> new RessourceIntrouvableException(
+						"Aucun établissement avec l'identifiant " + requete.etablissementId() + "."));
+		offreMapper.appliquer(requete, offre, etablissement);
+		return offreMapper.toDetailDto(offreRepository.saveAndFlush(offre));
+	}
 }

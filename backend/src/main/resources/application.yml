@@ -32,3 +32,11 @@ postuli:
   storage:
     # Dossier où sont écrits les documents téléversés (relatif au dossier de lancement, ignoré par Git)
     dir: ./uploads
+  surveillance:
+    # Tâche planifiée du surveillant (phase 15), durées au format ISO-8601 (PT30M = 30 minutes)
+    active: true
+    intervalle: PT30M
+    delai-initial: PT1M
+    # Temps maximal pour lire une page, et nom envoyé aux sites visités
+    delai-lecture: PT10S
+    user-agent: PostuliSurveillant/1.0 (projet etudiant)

@@ -60,6 +60,15 @@ public class OffreMapper {
 	/** Crée une nouvelle entité Offre (sans id) à partir de la requête de l'administrateur. */
 	public Offre toOffre(OffreRequestDto requete, Etablissement etablissement) {
 		Offre offre = new Offre();
+		appliquer(requete, offre, etablissement);
+		return offre;
+	}
+
+	/**
+	 * Remplace tout le contenu de l'offre par celui de la requête (PUT = remplacement complet) :
+	 * les anciennes conditions et pièces sont retirées (orphanRemoval les efface en base).
+	 */
+	public void appliquer(OffreRequestDto requete, Offre offre, Etablissement etablissement) {
 		offre.setEtablissement(etablissement);
 		offre.setTitre(requete.titre().trim());
 		offre.setType(requete.type());
@@ -70,16 +79,18 @@ public class OffreMapper {
 		offre.setLienOfficiel(requete.lienOfficiel());
 		offre.setStatut(requete.statut());
 		offre.setSeuilAnneePrecedente(requete.seuilAnneePrecedente());
+		offre.getFormuleScore().clear();
 		if (requete.formuleScore() != null) {
 			offre.getFormuleScore().putAll(requete.formuleScore());
 		}
+		offre.getConditions().clear();
 		if (requete.conditions() != null) {
 			requete.conditions().forEach(c -> offre.addCondition(new ConditionOffre(c.type(), c.valeur().trim(), c.cible())));
 		}
+		offre.getPiecesRequises().clear();
 		if (requete.piecesRequises() != null) {
 			requete.piecesRequises().forEach(offre::addPieceRequise);
 		}
-		return offre;
 	}
 
 	private ConditionDto toConditionDto(ConditionOffre condition) {

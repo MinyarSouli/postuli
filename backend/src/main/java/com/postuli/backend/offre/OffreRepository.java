@@ -17,4 +17,15 @@ public interface OffreRepository extends JpaRepository<Offre, Long>, JpaSpecific
 	@Override
 	@EntityGraph(attributePaths = "etablissement")
 	List<Offre> findAll(Specification<Offre> spec);
+
+	/** Offres d'un statut (ex. A_VALIDER pour l'administrateur), établissement chargé. */
+	@EntityGraph(attributePaths = "etablissement")
+	List<Offre> findByStatutOrderByIdAsc(StatutOffre statut);
+
+	/** Toutes les offres, tous statuts confondus (administration), établissement chargé. */
+	@EntityGraph(attributePaths = "etablissement")
+	List<Offre> findAllByOrderByIdAsc();
+
+	/** Évite que le surveillant recrée une offre déjà connue (même établissement, même titre). */
+	boolean existsByEtablissementIdAndTitreIgnoreCase(Long etablissementId, String titre);
 }

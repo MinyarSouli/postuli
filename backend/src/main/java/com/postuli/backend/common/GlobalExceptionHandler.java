@@ -97,6 +97,12 @@ public class GlobalExceptionHandler {
 		return build(HttpStatus.UNPROCESSABLE_CONTENT, "REGLE_METIER", ex.getMessage());
 	}
 
+	/** Le site surveillé ne répond pas (scan immédiat, phase 15) : 502, la faute n'est pas celle du client. */
+	@ExceptionHandler(SiteInjoignableException.class)
+	public ResponseEntity<ApiError> handleSiteInjoignable(SiteInjoignableException ex) {
+		return build(HttpStatus.BAD_GATEWAY, "SITE_INJOIGNABLE", ex.getMessage());
+	}
+
 	/**
 	 * Filet de sécurité : une contrainte de la base (ex. candidature unique par offre) refuse l'écriture,
 	 * par exemple quand deux requêtes identiques arrivent en même temps.

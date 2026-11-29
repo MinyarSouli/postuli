@@ -19,3 +19,6 @@ postuli:
   storage:
     # Fichiers écrits par les tests : dans target/, effacé par « mvnw clean » et ignoré par Git
     dir: target/test-uploads
+  surveillance:
+    # Pas de tâche planifiée pendant les tests : les scans sont lancés à la main, sur des pages enregistrées
+    active: false
