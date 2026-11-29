@@ -19,7 +19,8 @@ class AuthRepositoryImpl @Inject constructor(
     private val api: PostuliApi,
     private val tokenStore: TokenStore,
     private val dossierRepository: DossierRepository,
-    private val candidatureRepository: CandidatureRepository
+    private val candidatureRepository: CandidatureRepository,
+    private val notificationRepository: NotificationRepository
 ) : AuthRepository {
 
     override suspend fun seConnecter(email: String, motDePasse: String): Etudiant {
@@ -43,6 +44,8 @@ class AuthRepositoryImpl @Inject constructor(
         tokenStore.enregistrer(reponse.token, etudiant)
         dossierRepository.preparerSession(etudiant.id)
         candidatureRepository.preparerSession(etudiant.id)
+        // Notifications push (phase 16) : facultatif, un échec ne doit pas empêcher la connexion
+        runCatching { notificationRepository.enregistrerAppareil() }
         return etudiant
     }
 }

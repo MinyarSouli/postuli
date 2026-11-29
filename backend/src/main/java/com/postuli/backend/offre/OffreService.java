@@ -5,11 +5,13 @@ import java.util.Comparator;
 import java.util.List;
 
 import com.postuli.backend.common.RessourceIntrouvableException;
+import com.postuli.backend.notification.OffreOuverteEvent;
 import com.postuli.backend.offre.dto.OffreDetailDto;
 import com.postuli.backend.offre.dto.OffreRequestDto;
 import com.postuli.backend.offre.dto.OffreResumeDto;
 import com.postuli.backend.offre.mapper.OffreMapper;
 import lombok.RequiredArgsConstructor;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -31,6 +33,8 @@ public class OffreService {
 	private final OffreRepository offreRepository;
 	private final EtablissementRepository etablissementRepository;
 	private final OffreMapper offreMapper;
+	/** Prévient les autres parties du backend (notifications, phase 16) qu'une offre vient d'ouvrir. */
+	private final ApplicationEventPublisher evenements;
 
 	public List<OffreResumeDto> listerOffres(String domaine, TypeOffre type, String ville, boolean ouvertes) {
 		return offreRepository
@@ -56,7 +60,11 @@ public class OffreService {
 						"Aucun établissement avec l'identifiant " + requete.etablissementId() + "."));
 		Offre offre = offreMapper.toOffre(requete, etablissement);
 		offre.setSource(SourceOffre.MANUELLE);
-		return offreMapper.toDetailDto(offreRepository.save(offre));
+		Offre enregistree = offreRepository.save(offre);
+		if (enregistree.getStatut() == StatutOffre.OUVERTE) {
+			evenements.publishEvent(new OffreOuverteEvent(enregistree.getId()));
+		}
+		return offreMapper.toDetailDto(enregistree);
 	}
 
 	/**
@@ -81,7 +89,13 @@ public class OffreService {
 		Etablissement etablissement = etablissementRepository.findById(requete.etablissementId())
 				.orElseThrow(() -> new RessourceIntrouvableException(
 						"Aucun établissement avec l'identifiant " + requete.etablissementId() + "."));
+		boolean etaitOuverte = offre.getStatut() == StatutOffre.OUVERTE;
 		offreMapper.appliquer(requete, offre, etablissement);
-		return offreMapper.toDetailDto(offreRepository.saveAndFlush(offre));
+		Offre enregistree = offreRepository.saveAndFlush(offre);
+		// Notification seulement quand l'offre DEVIENT ouverte (validation), pas à chaque correction d'une offre ouverte
+		if (!etaitOuverte && enregistree.getStatut() == StatutOffre.OUVERTE) {
+			evenements.publishEvent(new OffreOuverteEvent(enregistree.getId()));
+		}
+		return offreMapper.toDetailDto(enregistree);
 	}
 }

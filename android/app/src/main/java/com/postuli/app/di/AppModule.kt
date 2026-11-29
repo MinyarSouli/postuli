@@ -10,12 +10,15 @@ import androidx.work.WorkManager
 import com.postuli.app.BuildConfig
 import com.postuli.app.common.Constants
 import com.postuli.app.data.data_sources.local.PostuliLocalDB
+import com.postuli.app.data.data_sources.local.RappelsStore
 import com.postuli.app.data.data_sources.local.StockageDocuments
 import com.postuli.app.data.data_sources.local.TokenStore
 import com.postuli.app.data.data_sources.local.dao.CandidatureDao
 import com.postuli.app.data.data_sources.local.dao.DocumentDao
 import com.postuli.app.data.data_sources.local.dao.DossierDao
 import com.postuli.app.data.data_sources.local.dao.OffreDao
+import com.postuli.app.data.data_sources.notification.NotificationsLocales
+import com.postuli.app.data.data_sources.notification.ServiceFcm
 import com.postuli.app.data.data_sources.remote.AuthInterceptor
 import com.postuli.app.data.data_sources.remote.PostuliApi
 import com.postuli.app.data.repositories.AuthRepository
@@ -24,6 +27,8 @@ import com.postuli.app.data.repositories.CandidatureRepository
 import com.postuli.app.data.repositories.CandidatureRepositoryImpl
 import com.postuli.app.data.repositories.DossierRepository
 import com.postuli.app.data.repositories.DossierRepositoryImpl
+import com.postuli.app.data.repositories.NotificationRepository
+import com.postuli.app.data.repositories.NotificationRepositoryImpl
 import com.postuli.app.data.repositories.OffreRepository
 import com.postuli.app.data.repositories.OffreRepositoryImpl
 import com.postuli.app.data.sync.SynchronisationCandidatures
@@ -87,9 +92,10 @@ object AppModule {
         api: PostuliApi,
         tokenStore: TokenStore,
         dossierRepository: DossierRepository,
-        candidatureRepository: CandidatureRepository
+        candidatureRepository: CandidatureRepository,
+        notificationRepository: NotificationRepository
     ): AuthRepository {
-        return AuthRepositoryImpl(api, tokenStore, dossierRepository, candidatureRepository)
+        return AuthRepositoryImpl(api, tokenStore, dossierRepository, candidatureRepository, notificationRepository)
     }
 
     @Provides
@@ -136,6 +142,30 @@ object AppModule {
         workManager: WorkManager
     ): CandidatureRepository {
         return CandidatureRepositoryImpl(db, candidatureDao, offreDao, synchronisation, tokenStore, workManager)
+    }
+
+    @Provides
+    @Singleton
+    fun provideNotificationsLocales(@ApplicationContext context: Context): NotificationsLocales {
+        return NotificationsLocales(context)
+    }
+
+    @Provides
+    @Singleton
+    fun provideRappelsStore(dataStore: DataStore<Preferences>): RappelsStore {
+        return RappelsStore(dataStore)
+    }
+
+    @Provides
+    @Singleton
+    fun provideServiceFcm(@ApplicationContext context: Context): ServiceFcm {
+        return ServiceFcm(context)
+    }
+
+    @Provides
+    @Singleton
+    fun provideNotificationRepository(api: PostuliApi, serviceFcm: ServiceFcm, tokenStore: TokenStore): NotificationRepository {
+        return NotificationRepositoryImpl(api, serviceFcm, tokenStore)
     }
 
     @Provides

@@ -3,4 +3,6 @@
     <!-- Fond de la fenêtre avant l'affichage de Compose (mêmes valeurs que ui/theme/Color.kt) -->
     <color name="fond_clair">#FFF8F9FF</color>
     <color name="fond_sombre">#FF111318</color>
+    <!-- Couleur principale du logo : teinte des notifications (phase 16) -->
+    <color name="postuli_bleu">#FF1D4ED8</color>
 </resources>

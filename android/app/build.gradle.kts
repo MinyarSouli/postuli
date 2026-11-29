@@ -6,6 +6,12 @@ plugins {
     alias(libs.plugins.hilt)
 }
 
+// FCM (phase 16) : le plugin Google Services lit app/google-services.json (projet Firebase, jamais commité).
+// Sans ce fichier, l'app compile quand même : pas de notification push, seulement les notifications locales.
+if (file("google-services.json").exists()) {
+    apply(plugin = "com.google.gms.google-services")
+}
+
 android {
     namespace = "com.postuli.app"
     compileSdk {
@@ -87,6 +93,10 @@ dependencies {
     implementation(libs.androidx.work.runtime.ktx)
     implementation(libs.androidx.hilt.work)
     ksp(libs.androidx.hilt.compiler)
+
+    // Firebase Cloud Messaging (jeton du téléphone, réception des notifications push)
+    implementation(platform(libs.firebase.bom))
+    implementation(libs.firebase.messaging)
 
     testImplementation(libs.junit)
     androidTestImplementation(libs.androidx.junit)

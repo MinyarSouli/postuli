@@ -5,6 +5,7 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import com.postuli.backend.common.RessourceIntrouvableException;
 import com.postuli.backend.dossier.TypeDocument;
+import com.postuli.backend.notification.OffreOuverteEvent;
 import com.postuli.backend.offre.dto.ConditionRequestDto;
 import com.postuli.backend.offre.dto.OffreDetailDto;
 import com.postuli.backend.offre.dto.OffreRequestDto;
@@ -18,6 +19,8 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.data.jpa.test.autoconfigure.DataJpaTest;
 import org.springframework.context.annotation.Import;
 import org.springframework.test.context.ActiveProfiles;
+import org.springframework.test.context.event.ApplicationEvents;
+import org.springframework.test.context.event.RecordApplicationEvents;
 
 /**
  * Administration des offres (phase 15) : liste par statut (A_VALIDER) et PUT pour compléter, valider ou fermer.
@@ -26,7 +29,11 @@ import org.springframework.test.context.ActiveProfiles;
 @DataJpaTest
 @ActiveProfiles("test")
 @Import({OffreService.class, OffreMapper.class})
+@RecordApplicationEvents
 class OffreAdminServiceTest {
+
+	@Autowired
+	private ApplicationEvents evenements;
 
 	@Autowired
 	private OffreService service;
@@ -87,5 +94,15 @@ class OffreAdminServiceTest {
 		assertThat(service.modifierOffre(detectee.getId(), requete(StatutOffre.FERMEE)).statut()).isEqualTo(StatutOffre.FERMEE);
 		assertThatThrownBy(() -> service.modifierOffre(9999L, requete(StatutOffre.OUVERTE)))
 				.isInstanceOf(RessourceIntrouvableException.class);
+	}
+
+	@Test
+	void validation_publieUneSeuleFoisLEvenementOffreOuverte() {
+		service.modifierOffre(detectee.getId(), requete(StatutOffre.OUVERTE));
+		// Correction d'une offre déjà ouverte : pas de nouvelle notification
+		service.modifierOffre(detectee.getId(), requete(StatutOffre.OUVERTE));
+
+		assertThat(evenements.stream(OffreOuverteEvent.class)).singleElement()
+				.satisfies(e -> assertThat(e.offreId()).isEqualTo(detectee.getId()));
 	}
 }

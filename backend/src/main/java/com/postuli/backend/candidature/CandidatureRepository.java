@@ -1,5 +1,7 @@
 package com.postuli.backend.candidature;
 
+import java.time.LocalDate;
+import java.util.Collection;
 import java.util.List;
 import java.util.Optional;
 
@@ -17,4 +19,12 @@ public interface CandidatureRepository extends JpaRepository<Candidature, Long> 
 	/** La candidature, seulement si elle appartient à cette étudiante (sinon vide). */
 	@EntityGraph(attributePaths = {"offre", "offre.etablissement"})
 	Optional<Candidature> findByIdAndEtudiantId(Long id, Long etudiantId);
+
+	/** Candidatures d'un statut dont la date limite tombe l'un de ces jours (rappels J-3 et J-1, phase 16). */
+	@EntityGraph(attributePaths = {"offre", "offre.etablissement"})
+	List<Candidature> findByStatutAndOffreDateLimiteIn(StatutCandidature statut, Collection<LocalDate> dates);
+
+	/** La candidature avec son offre (notification d'envoi confirmé). */
+	@EntityGraph(attributePaths = {"offre", "offre.etablissement"})
+	Optional<Candidature> findWithOffreById(Long id);
 }

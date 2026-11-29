@@ -1,9 +1,14 @@
 package com.postuli.app.ui
 
+import android.Manifest
+import android.content.pm.PackageManager
+import android.os.Build
 import android.os.Bundle
 import androidx.activity.ComponentActivity
+import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.activity.viewModels
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
@@ -12,6 +17,7 @@ import androidx.compose.material3.Scaffold
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
+import androidx.core.content.ContextCompat
 import androidx.navigation.NavHostController
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
@@ -54,6 +60,16 @@ class MainActivity : ComponentActivity() {
                 // Session disparue (déconnexion, ou jeton refusé par le serveur → AuthInterceptor l'a effacée) :
                 // retour à la connexion, pile vidée. Rien à faire sur les écrans publics (démarrage, connexion, inscription).
                 val estConnecte = mainViewModel.estConnecte.value
+                // Android 13+ : demander l'autorisation des notifications une fois connectée (rappels, nouvelles offres)
+                val demandeNotifications = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { }
+                LaunchedEffect(estConnecte) {
+                    if (estConnecte == true && Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
+                        ContextCompat.checkSelfPermission(this@MainActivity, Manifest.permission.POST_NOTIFICATIONS) !=
+                        PackageManager.PERMISSION_GRANTED
+                    ) {
+                        demandeNotifications.launch(Manifest.permission.POST_NOTIFICATIONS)
+                    }
+                }
                 LaunchedEffect(estConnecte) {
                     val route = navController.currentDestination?.route
                     if (estConnecte == false && route != null && route !in ROUTES_PUBLIQUES) {

@@ -6,6 +6,7 @@ import com.postuli.app.data.data_sources.remote.dto.BatchRequestDto
 import com.postuli.app.data.data_sources.remote.dto.BatchResultDto
 import com.postuli.app.data.data_sources.remote.dto.CandidatureDto
 import com.postuli.app.data.data_sources.remote.dto.CandidatureRequestDto
+import com.postuli.app.data.data_sources.remote.dto.DeviceRequestDto
 import com.postuli.app.data.data_sources.remote.dto.DocumentDto
 import com.postuli.app.data.data_sources.remote.dto.DossierDto
 import com.postuli.app.data.data_sources.remote.dto.DossierRequestDto
@@ -82,4 +83,8 @@ interface PostuliApi {
     /** Mise à jour du statut par l'étudiante (section 10). */
     @PATCH("candidatures/{id}/statut")
     suspend fun changerStatut(@Path("id") candidatureId: Long, @Body requete: StatutRequestDto): CandidatureDto
+
+    /** Enregistre le jeton FCM du téléphone pour recevoir les notifications push (204). */
+    @POST("devices")
+    suspend fun enregistrerAppareil(@Body requete: DeviceRequestDto): Response<Unit>
 }

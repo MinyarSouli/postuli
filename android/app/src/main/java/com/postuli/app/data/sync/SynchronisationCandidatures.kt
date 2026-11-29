@@ -7,6 +7,8 @@ import com.postuli.app.data.data_sources.local.entities.CandidatureEntity
 import com.postuli.app.data.data_sources.local.entities.ChangementStatut
 import com.postuli.app.data.data_sources.local.entities.PendingOperationEntity
 import com.postuli.app.data.data_sources.local.entities.depuisJson
+import com.postuli.app.data.data_sources.local.entities.toCandidature
+import com.postuli.app.data.data_sources.notification.NotificationsLocales
 import com.postuli.app.data.data_sources.remote.PostuliApi
 import com.postuli.app.data.data_sources.remote.dto.BatchRequestDto
 import com.postuli.app.data.data_sources.remote.dto.BatchResultDto
@@ -16,6 +18,7 @@ import com.postuli.app.data.data_sources.remote.dto.EchecDto
 import com.postuli.app.data.data_sources.remote.dto.StatutRequestDto
 import com.postuli.app.data.data_sources.remote.dto.messageApi
 import com.postuli.app.data.data_sources.remote.dto.toCandidatureEntity
+import com.postuli.app.domain.models.StatutCandidature
 import com.postuli.app.domain.models.SyncStatus
 import retrofit2.HttpException
 import java.net.HttpURLConnection
@@ -23,7 +26,8 @@ import javax.inject.Inject
 
 /**
  * Envoi de la file d'attente des candidatures (PendingOperationEntity) et application de la liste du serveur.
- * Utilisé par SyncWorker (envoi) et par CandidatureRepositoryImpl (relecture).
+ * Utilisé par SyncWorker (envoi) et par CandidatureRepositoryImpl (relecture). Une candidature qui passe à
+ * ENVOYEE_CONFIRMEE (envoi confirmé par le faux site) est notifiée sur le téléphone (BF23).
  * Ordre : toutes les candidatures à créer d'abord (une seule requête groupée s'il y en a plusieurs),
  * puis les changements de statut (ils ont besoin de l'id donné par le serveur).
  * Les exceptions réseau (IOException) et serveur (5xx, 401) remontent à SyncWorker, qui réessaiera.
@@ -31,7 +35,8 @@ import javax.inject.Inject
 class SynchronisationCandidatures @Inject constructor(
     private val api: PostuliApi,
     private val db: PostuliLocalDB,
-    private val dao: CandidatureDao
+    private val dao: CandidatureDao,
+    private val notifications: NotificationsLocales
 ) {
 
     /** Envoie les opérations en attente ; renvoie l'étudiante concernée, ou null s'il n'y avait rien à envoyer. */
@@ -144,8 +149,14 @@ class SynchronisationCandidatures @Inject constructor(
      * et celles refusées à la création (FAILED sans id serveur), que l'étudiante peut encore voir et retirer.
      */
     suspend fun appliquerListeServeur(etudiantId: Long, liste: List<CandidatureDto>, maintenant: Long) {
-        db.withTransaction {
+        val confirmees = db.withTransaction {
             val locales = dao.trouverCandidatures().associateBy { it.offreId }
+            // Envoi confirmé par le site depuis la dernière lecture (BF23) : à notifier une fois la base à jour
+            val nouvellementConfirmees = liste.filter { dto ->
+                val locale = locales[dto.offre.id]
+                dto.statut == StatutCandidature.ENVOYEE_CONFIRMEE.name &&
+                    locale != null && locale.statut != StatutCandidature.ENVOYEE_CONFIRMEE.name
+            }
             liste.forEach { dto ->
                 val locale = locales[dto.offre.id]
                 if (locale == null || locale.syncStatus != SyncStatus.PENDING) {
@@ -156,7 +167,9 @@ class SynchronisationCandidatures @Inject constructor(
             locales.values
                 .filter { it.offreId !in surLeServeur && !garderSiAbsenteDuServeur(it) }
                 .forEach { dao.supprimer(it.offreId) }
+            nouvellementConfirmees
         }
+        confirmees.forEach { notifications.envoiConfirme(it.toCandidatureEntity(etudiantId, maintenant).toCandidature()) }
     }
 
     private fun garderSiAbsenteDuServeur(locale: CandidatureEntity): Boolean =

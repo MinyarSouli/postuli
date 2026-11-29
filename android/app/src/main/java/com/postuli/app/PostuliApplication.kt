@@ -3,6 +3,9 @@ package com.postuli.app
 import android.app.Application
 import androidx.hilt.work.HiltWorkerFactory
 import androidx.work.Configuration
+import androidx.work.WorkManager
+import com.postuli.app.data.data_sources.notification.NotificationsLocales
+import com.postuli.app.data.sync.VerificationWorker
 import dagger.hilt.android.HiltAndroidApp
 import javax.inject.Inject
 
@@ -16,6 +19,17 @@ class PostuliApplication : Application(), Configuration.Provider {
 
     @Inject
     lateinit var workerFactory: HiltWorkerFactory
+
+    @Inject
+    lateinit var notifications: NotificationsLocales
+
+    override fun onCreate() {
+        super.onCreate()
+        // Phase 16 : canaux des notifications, et vérification périodique (nouvelles offres, envois confirmés,
+        // rappels de date limite) qui remplace les notifications push tant que FCM n'est pas configuré
+        notifications.creerCanaux()
+        VerificationWorker.planifier(WorkManager.getInstance(this))
+    }
 
     override val workManagerConfiguration: Configuration
         get() = Configuration.Builder()

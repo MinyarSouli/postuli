@@ -15,6 +15,7 @@ google-services.json
 *.keystore
 *-service-account*.json
 firebase-adminsdk*.json
+firebase-credentials*.json
 
 # --- Fichiers téléversés par le backend (postuli.storage.dir) ---
 uploads/

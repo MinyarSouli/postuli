@@ -55,3 +55,22 @@ fun candidaturesUrgentes(
 
 /** Avertir à J − 3 (et J − 1 pour les notifications de la phase 16). */
 const val JOURS_AVANT_RAPPEL = 3L
+
+/** Un rappel de date limite à afficher : palier 3 (« dans 3 jours ») ou 1 (« demain »), et le nombre de jours restants. */
+data class RappelDateLimite(val candidature: Candidature, val palier: Int, val joursRestants: Long)
+
+/**
+ * Rappels J − 3 et J − 1 (BF23) pour les candidatures encore « à envoyer ». Les paliers couvrent deux jours
+ * (3 ou 2 jours restants → palier 3 ; 1 ou 0 → palier 1) : un téléphone éteint le jour J − 3 reçoit quand même
+ * son rappel le lendemain. Chaque palier n'est montré qu'une fois (l'appelant retient ceux déjà envoyés).
+ */
+fun rappelsDus(candidatures: List<Candidature>, aujourdhui: LocalDate = LocalDate.now()): List<RappelDateLimite> =
+    candidaturesUrgentes(candidatures, aujourdhui).mapNotNull { candidature ->
+        val restant = ChronoUnit.DAYS.between(aujourdhui, candidature.dateLimite ?: return@mapNotNull null)
+        val palier = when (restant) {
+            2L, 3L -> 3
+            0L, 1L -> 1
+            else -> return@mapNotNull null
+        }
+        RappelDateLimite(candidature, palier, restant)
+    }

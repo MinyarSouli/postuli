@@ -40,3 +40,12 @@ postuli:
     # Temps maximal pour lire une page, et nom envoyé aux sites visités
     delai-lecture: PT10S
     user-agent: PostuliSurveillant/1.0 (projet etudiant)
+  fcm:
+    # CHEMIN du fichier JSON de la clé du compte de service Firebase (variable FIREBASE_CREDENTIALS) ;
+    # vide = FCM non configuré, les notifications push sont seulement écrites dans le journal (phase 16)
+    credentials: ${FIREBASE_CREDENTIALS:}
+  notifications:
+    # Rappels J-3 / J-1 envoyés par le serveur (FCM) ; désactivés : l'app les fait en notifications locales
+    rappels-serveur: false
+    rappels:
+      cron: "0 0 8 * * *"
