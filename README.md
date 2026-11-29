@@ -22,55 +22,72 @@ Projet académique individuel réalisé par **Minyar Souli** (DSI, ISET Kélibia
 
 ## Ce que fait Postuli
 
-1. **Centralise les offres** de mastère et d'ingénieur, détectées automatiquement sur les sites.
-2. **Dossier unique** : rempli une fois, réutilisé pour toutes les candidatures.
-3. **Le juge** : calcule l'éligibilité et un score estimé pour chaque offre.
-4. **Notifications** : nouvelles offres et rappels avant les dates limites.
-5. **Remplissage automatique** des formulaires (semi-automatique sur les vrais sites,
-   automatique sur le site de démonstration).
-6. **Hors ligne** : l'application fonctionne grâce à un cache local (offline-first).
+| Fonction | Détail |
+| --- | --- |
+| **Offres centralisées** | Liste filtrable (domaine, type, ville, ouvertes) et détail de chaque offre ; un **surveillant** visite les sites des établissements et propose les nouveaux appels à l'administrateur. |
+| **Dossier unique** | Informations personnelles, parcours, pièces (PDF, photo), préférences ; indicateur de complétude. |
+| **Le juge** | Éligibilité (Éligible, Non éligible avec la raison, Pièces manquantes, À compléter), score selon la formule de l'offre, chances (seulement si le seuil de l'année précédente est connu), classement par score. Calculé sur le téléphone, donc aussi hors ligne. |
+| **Candidatures** | Postuler en un clic ou en groupe ; suivi des statuts (À envoyer, Envoyée confirmée ou déclarée, En étude, Acceptée, Refusée, Liste d'attente) ; avertissement avant la date limite. |
+| **Notifications** | Nouvelles offres conformes aux préférences, rappels J−3 et J−1, envoi confirmé (FCM, et notifications locales qui marchent sans réseau). |
+| **Remplissage** | Le formulaire officiel s'ouvre dans l'app, pré-rempli depuis le dossier ; l'étudiante vérifie et envoie. Envoi entièrement automatique **uniquement** sur le site de démonstration. |
+| **Hors ligne** | Tout est lu dans une base locale (Room) ; les modifications partent toutes seules au retour du réseau (WorkManager). |
 
 ## Technologies
 
 | Partie | Technologies |
 | --- | --- |
-| Application Android | Kotlin, Jetpack Compose, Material 3, Hilt, Retrofit, Room, DataStore, WorkManager |
-| Backend | Java 17, Spring Boot (Web, Data JPA, Security, Validation, Thymeleaf), JWT, Jsoup, Playwright |
-| Base de données | PostgreSQL 18 |
-| Tests | JUnit, MockK, Mockito, Spring Boot Test, H2 |
+| Application Android | Kotlin, Jetpack Compose, Material 3, Navigation Compose, Hilt, Retrofit + OkHttp, Room, DataStore, WorkManager, WebView, Firebase Cloud Messaging |
+| Backend | Java 17, Spring Boot (Web, Data JPA, Security, Validation, Thymeleaf), JWT (jjwt), Jsoup, Playwright for Java, Firebase Admin SDK, Maven |
+| Base de données | PostgreSQL 18 (H2 en mémoire pour les tests) |
+| Tests | JUnit, MockK (Android) ; JUnit 5, Spring Boot Test, MockMvc, H2 (backend) |
 
-Architecture Android : Clean Architecture + MVVM (couches `data`, `domain`, `ui`).
-Architecture backend : Controller → Service → Repository, paquets par fonctionnalité.
+## Architecture
 
-## Structure du dépôt
+**Android : Clean Architecture + MVVM**, avec trois couches.
+
+- **`data`** :
+  - sources de données : `remote` (API REST), `local` (Room, DataStore, fichiers), `notification` ;
+  - synchronisation : `sync` (WorkManager) ;
+  - `repositories`.
+- **`domain`** : modèles et use cases. Le juge est fait de fonctions pures, testées.
+- **`ui`** : un dossier par écran, avec `state_holder` (état et ViewModel) et `ui_elements` (composables).
+
+L'écran lit toujours la base Room. Le repository la rafraîchit depuis l'API : au-delà de 6 h, ou quand on tire la
+liste vers le bas. Les écritures faites hors ligne sont mises en file d'attente puis envoyées par `SyncWorker`.
+
+**Backend : Controller → Service → Repository**, avec des paquets par fonctionnalité :
+`auth`, `etudiant`, `dossier`, `offre`, `candidature`, `surveillance`, `notification`, `autofill`, `demosite`,
+`config` et `common`. Les règles appliquées partout :
+- une entité JPA n'est jamais renvoyée telle quelle : on renvoie toujours un DTO ;
+- les entrées sont validées avec `@Valid` ;
+- les erreurs ont toutes le même format : `{status, code, message, timestamp}`.
 
 ```
 postuli/
-├── backend/    API REST Spring Boot
+├── backend/    API REST Spring Boot + faux site « ISET Démo » (Thymeleaf)
 ├── android/    application Android (Jetpack Compose)
 ├── README.md
 └── .gitignore
 ```
 
-## Lancer le projet
-
-Le projet est développé par phases ; cette section sera complétée au fur et à mesure.
+## Installation
 
 ### Prérequis
 
-- Java 17 ou plus récent
+- Java 17 ou plus récent (le JDK fourni avec Android Studio convient)
 - PostgreSQL 18, avec une base nommée `postuli`
-- Android Studio (pour compiler et lancer l'application)
+- Android Studio, et un téléphone Android 8.0 ou plus récent sur le même Wi-Fi que le PC
 
-### Backend
+### Variables d'environnement du backend
 
 Les secrets sont lus dans des variables d'environnement, jamais écrits dans un fichier :
 
-| Variable | Rôle |
-| --- | --- |
-| `DB_PASSWORD` | Mot de passe de l'utilisateur `postgres` |
-| `JWT_SECRET` | Clé de signature des jetons JWT : 64 octets aléatoires encodés en Base64 |
-| `ADMIN_PASSWORD` | Mot de passe du compte `admin@postuli.tn`, créé au premier démarrage |
+| Variable | Obligatoire | Rôle |
+| --- | --- | --- |
+| `DB_PASSWORD` | oui | Mot de passe de l'utilisateur `postgres` |
+| `JWT_SECRET` | oui | Clé de signature des jetons JWT : 64 octets aléatoires encodés en Base64 |
+| `ADMIN_PASSWORD` | oui | Mot de passe du compte `admin@postuli.tn`, créé au premier démarrage |
+| `FIREBASE_CREDENTIALS` | non | Chemin du fichier JSON de la clé du compte de service Firebase ; sans lui, les notifications push sont seulement écrites dans le journal |
 
 Générer une clé `JWT_SECRET` et l'enregistrer pour l'utilisateur Windows (sans l'afficher) :
 
@@ -80,34 +97,63 @@ $octets = New-Object byte[] 64
 [Environment]::SetEnvironmentVariable("JWT_SECRET", [Convert]::ToBase64String($octets), "User")
 ```
 
-Lancer le serveur (dans un terminal ouvert après avoir défini les variables) :
-
-```bash
-# Git Bash
-cd backend
-./mvnw spring-boot:run
-```
+### Lancer le backend
 
 ```powershell
-# PowerShell
 cd backend
 .\mvnw.cmd spring-boot:run
 ```
 
-L'API est alors disponible sur `http://localhost:8080/api/v1/`.
-Vérification : `http://localhost:8080/api/v1/health` doit répondre `{"status":"UP"}`.
-Les autres routes demandent un jeton : `POST /api/v1/auth/register` ou `/auth/login`,
-puis l'en-tête `Authorization: Bearer <token>`.
+- API : `http://localhost:8080/api/v1/`. Vérification : `http://localhost:8080/api/v1/health` répond `{"status":"UP"}`.
+- Site de démonstration : `http://localhost:8080/demo`.
+- Avec le profil `dev` (par défaut), un jeu de données **fictif** est chargé au premier démarrage : établissements,
+  offres, appels du faux site et correspondances de ses formulaires.
+- Le premier envoi automatique télécharge le navigateur Chromium de Playwright (environ 150 Mo). Pour le faire à
+  l'avance :
+  ```powershell
+  .\mvnw.cmd exec:java -e -D exec.mainClass=com.microsoft.playwright.CLI -D exec.args="install chromium"
+  ```
 
-Tests (base H2 en mémoire, sans PostgreSQL) : `./mvnw test`.
+Tests (base H2 en mémoire, sans PostgreSQL) : `.\mvnw.cmd test`.
 
-### Application Android
+### Lancer l'application Android
 
 1. Ouvrir le dossier `android/` dans Android Studio et laisser Gradle se synchroniser.
-2. Régler l'adresse du backend (adresse IP du PC sur le même Wi-Fi que le téléphone).
-3. Lancer l'application sur un téléphone Android (bouton Run).
+2. Mettre l'adresse IP Wi-Fi du PC (obtenue avec `ipconfig`) à deux endroits :
+   - dans `app/src/main/java/com/postuli/app/common/Constants.kt` (`BASE_URL`) ;
+   - dans `app/src/debug/res/xml/network_security_config.xml` (HTTP autorisé seulement vers le PC, et seulement en debug).
+3. Ouvrir le port 8080 dans le pare-feu Windows (profil réseau « Privé ») :
+   ```powershell
+   New-NetFirewallRule -DisplayName "Postuli 8080" -Direction Inbound -Protocol TCP -LocalPort 8080 -Action Allow -Profile Private
+   ```
+   Cette commande se lance dans PowerShell en administrateur.
+4. Lancer l'application sur le téléphone (bouton Run).
+5. Facultatif, pour les notifications push : copier `google-services.json` (console Firebase, paquet `com.postuli.app`)
+   dans `android/app/`. Ce fichier n'est jamais commité. Sans lui, l'application fonctionne avec des notifications
+   locales.
 
-En ligne de commande : `cd android` puis `./gradlew assembleDebug` (APK dans `app/build/outputs/apk/debug/`).
+En ligne de commande :
+- `cd android` puis `./gradlew assembleDebug` (l'APK est dans `app/build/outputs/apk/debug/`) ;
+- tests : `./gradlew testDebugUnitTest`.
+
+## Démonstration
+
+1. Se connecter dans l'application ; le dossier est complet.
+2. Publier un nouvel appel sur `http://localhost:8080/demo/admin`.
+3. Le surveillant le détecte : `POST /api/v1/admin/sites/{id}/scan` pour ne pas attendre la tournée de 30 minutes.
+   L'administrateur valide ensuite l'offre (`PUT /api/v1/admin/offres/{id}`, statut `OUVERTE`).
+4. L'application affiche l'offre avec son éligibilité, son score et les chances.
+5. Postuler, puis **Remplir le formulaire** → **Envoi automatique** : le statut passe à « Envoyée · confirmée ».
+6. Mode avion : les données restent visibles. Une modification du dossier est envoyée au retour du réseau.
+
+## Limites assumées
+
+- Pas d'envoi automatique sur les vrais sites (captcha, comptes, frais, responsabilité de l'étudiante) : seulement
+  le pré-remplissage.
+- Les formules de score et les seuils doivent être saisis à partir des appels officiels ; l'estimation reste
+  indicative.
+- La lecture des sites dépend de leur structure et doit être adaptée s'ils changent.
+- Toutes les données fournies avec le projet (établissements, offres, appels) sont fictives.
 
 ## Auteure
 

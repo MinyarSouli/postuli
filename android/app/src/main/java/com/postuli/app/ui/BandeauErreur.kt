@@ -1,4 +1,4 @@
-package com.postuli.app.ui.auth.ui_elements
+package com.postuli.app.ui
 
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer

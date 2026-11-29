@@ -49,8 +49,8 @@ import com.postuli.app.domain.models.Document
 import com.postuli.app.domain.models.FormatFichier
 import com.postuli.app.domain.models.SyncStatus
 import com.postuli.app.domain.models.TypeDocument
+import com.postuli.app.ui.BandeauErreur
 import com.postuli.app.ui.EtatVide
-import com.postuli.app.ui.auth.ui_elements.BandeauErreur
 import com.postuli.app.ui.dossier.state_holder.DocumentsViewModel
 
 /**

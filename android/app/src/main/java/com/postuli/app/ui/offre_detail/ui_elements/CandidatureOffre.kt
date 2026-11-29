@@ -30,7 +30,7 @@ import com.postuli.app.domain.models.StatutCandidature
 import com.postuli.app.domain.models.StatutEligibilite
 import com.postuli.app.domain.models.SyncStatus
 import com.postuli.app.domain.models.enFrancais
-import com.postuli.app.ui.candidature_list.ui_elements.BadgeStatutCandidature
+import com.postuli.app.ui.BadgeStatutCandidature
 
 /**
  * Section « Ma candidature » du détail (BF16) : le bouton « Postuler » (avec confirmation), ou le statut de la

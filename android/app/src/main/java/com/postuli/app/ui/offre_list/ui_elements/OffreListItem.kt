@@ -30,6 +30,12 @@ import androidx.compose.ui.unit.dp
 import com.postuli.app.domain.models.EstimationChances
 import com.postuli.app.domain.models.Offre
 import com.postuli.app.domain.models.OffreJugee
+import com.postuli.app.ui.BadgeChances
+import com.postuli.app.ui.BadgeEcheance
+import com.postuli.app.ui.BadgeEligibilite
+import com.postuli.app.ui.BadgeScore
+import com.postuli.app.ui.BadgeStatut
+import com.postuli.app.ui.enFrancais
 
 /**
  * Carte d'une offre dans la liste (comme CoinListItem dans Crypto), avec le verdict du juge :

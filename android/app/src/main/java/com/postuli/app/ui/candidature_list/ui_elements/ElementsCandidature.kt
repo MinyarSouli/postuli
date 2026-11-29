@@ -20,23 +20,9 @@ import androidx.compose.ui.unit.dp
 import com.postuli.app.domain.models.Candidature
 import com.postuli.app.domain.models.StatutCandidature
 import com.postuli.app.domain.models.joursAvantLimite
-import com.postuli.app.ui.offre_list.ui_elements.Badge
-import com.postuli.app.ui.offre_list.ui_elements.enFrancais
+import com.postuli.app.ui.Badge
+import com.postuli.app.ui.enFrancais
 import com.postuli.app.ui.theme.PostuliCouleurs
-
-/** Badge coloré du statut d'une candidature (BF18). */
-@Composable
-fun BadgeStatutCandidature(statut: StatutCandidature) {
-    val (fond, texte) = when (statut) {
-        StatutCandidature.A_ENVOYER -> MaterialTheme.colorScheme.tertiaryContainer to MaterialTheme.colorScheme.onTertiaryContainer
-        StatutCandidature.ENVOYEE_CONFIRMEE, StatutCandidature.ENVOYEE_DECLAREE, StatutCandidature.EN_ETUDE ->
-            MaterialTheme.colorScheme.primaryContainer to MaterialTheme.colorScheme.onPrimaryContainer
-        StatutCandidature.LISTE_ATTENTE -> MaterialTheme.colorScheme.surfaceVariant to MaterialTheme.colorScheme.onSurfaceVariant
-        StatutCandidature.ACCEPTEE -> PostuliCouleurs.succes.conteneur to PostuliCouleurs.succes.surConteneur
-        StatutCandidature.REFUSEE -> MaterialTheme.colorScheme.errorContainer to MaterialTheme.colorScheme.onErrorContainer
-    }
-    Badge(texte = statut.libelle, couleurFond = fond, couleurTexte = texte)
-}
 
 /**
  * Avertissement BF19 : des candidatures sont encore « à envoyer » alors que la date limite approche (J − 3).

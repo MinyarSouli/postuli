@@ -55,11 +55,11 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.unit.dp
+import com.postuli.app.ui.BandeauErreur
+import com.postuli.app.ui.BoutonPrincipal
 import com.postuli.app.ui.EtatVide
-import com.postuli.app.ui.auth.ui_elements.BandeauErreur
-import com.postuli.app.ui.auth.ui_elements.BoutonPrincipal
 import com.postuli.app.ui.dossier.state_holder.FormulaireDossierState
-import com.postuli.app.ui.offre_list.ui_elements.enFrancais
+import com.postuli.app.ui.enFrancais
 import java.time.Instant
 import java.time.LocalDate
 import java.time.ZoneOffset

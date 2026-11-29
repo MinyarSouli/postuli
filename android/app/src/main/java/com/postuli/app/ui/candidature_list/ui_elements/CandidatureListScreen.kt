@@ -28,11 +28,11 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import com.postuli.app.domain.models.StatutCandidature
+import com.postuli.app.ui.BandeauErreur
 import com.postuli.app.ui.BandeauHorsLigne
 import com.postuli.app.ui.EtatErreur
 import com.postuli.app.ui.EtatVide
 import com.postuli.app.ui.LigneMiseAJour
-import com.postuli.app.ui.auth.ui_elements.BandeauErreur
 import com.postuli.app.ui.candidature_list.state_holder.CandidatureListViewModel
 
 /**

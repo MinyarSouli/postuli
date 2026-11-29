@@ -168,4 +168,31 @@ class SecurityIntegrationTest {
 		compte.setRole(role);
 		return jwtService.genererJeton(etudiantRepository.save(compte));
 	}
+
+	/** Routes ajoutées aux phases 15 à 17 : admin réservé au rôle ADMIN, le reste demande un jeton. */
+	@Test
+	void routesDesPhases15a17_protegees() throws Exception {
+		String reponse = mockMvc.perform(post("/api/v1/auth/register").contentType(MediaType.APPLICATION_JSON)
+						.content("""
+								{"nom": "Test", "prenom": "Lina", "email": "lina.securite@example.com",
+								 "motDePasse": "motdepasse123"}
+								"""))
+				.andReturn().getResponse().getContentAsString();
+		String jeton = JsonPath.read(reponse, "$.token");
+
+		mockMvc.perform(get("/api/v1/admin/sites").header("Authorization", "Bearer " + jeton))
+				.andExpect(status().isForbidden())
+				.andExpect(jsonPath("$.code").value("ACCES_REFUSE"));
+		mockMvc.perform(post("/api/v1/admin/sites/1/scan").header("Authorization", "Bearer " + jeton))
+				.andExpect(status().isForbidden());
+		mockMvc.perform(get("/api/v1/admin/offres").header("Authorization", "Bearer " + jeton))
+				.andExpect(status().isForbidden());
+		mockMvc.perform(post("/api/v1/devices").contentType(MediaType.APPLICATION_JSON).content("{\"token\": \"x\"}"))
+				.andExpect(status().isUnauthorized());
+		mockMvc.perform(get("/api/v1/autofill/offres/1")).andExpect(status().isUnauthorized());
+		mockMvc.perform(post("/api/v1/candidatures/1/envoi-automatique")).andExpect(status().isUnauthorized());
+		mockMvc.perform(post("/api/v1/devices").header("Authorization", "Bearer " + jeton)
+						.contentType(MediaType.APPLICATION_JSON).content("{\"token\": \"jeton-de-test\"}"))
+				.andExpect(status().isNoContent());
+	}
 }

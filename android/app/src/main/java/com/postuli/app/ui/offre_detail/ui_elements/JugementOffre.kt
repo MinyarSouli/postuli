@@ -28,9 +28,9 @@ import com.postuli.app.domain.models.ResultatVerification
 import com.postuli.app.domain.models.StatutEligibilite
 import com.postuli.app.domain.models.VerificationCondition
 import com.postuli.app.domain.models.enFrancais
-import com.postuli.app.ui.offre_list.ui_elements.BadgeChances
-import com.postuli.app.ui.offre_list.ui_elements.BadgeEligibilite
-import com.postuli.app.ui.offre_list.ui_elements.BadgeScore
+import com.postuli.app.ui.BadgeChances
+import com.postuli.app.ui.BadgeEligibilite
+import com.postuli.app.ui.BadgeScore
 
 /**
  * Section « Mon éligibilité » du détail : verdict du juge (BF12), chaque condition vérifiée avec sa raison,

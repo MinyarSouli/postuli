@@ -13,11 +13,11 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.outlined.Send
 import androidx.compose.material.icons.outlined.CloudUpload
 import androidx.compose.material.icons.outlined.Edit
 import androidx.compose.material.icons.outlined.EditNote
 import androidx.compose.material.icons.outlined.ErrorOutline
-import androidx.compose.material.icons.automirrored.outlined.Send
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
@@ -40,9 +40,10 @@ import androidx.compose.ui.unit.dp
 import com.postuli.app.domain.models.Candidature
 import com.postuli.app.domain.models.StatutCandidature
 import com.postuli.app.domain.models.SyncStatus
-import com.postuli.app.ui.offre_list.ui_elements.BadgeEcheance
-import com.postuli.app.ui.offre_list.ui_elements.BadgeScore
-import com.postuli.app.ui.offre_list.ui_elements.enFrancais
+import com.postuli.app.ui.BadgeEcheance
+import com.postuli.app.ui.BadgeScore
+import com.postuli.app.ui.BadgeStatutCandidature
+import com.postuli.app.ui.enFrancais
 
 /**
  * Carte d'une candidature : statut confirmé par le serveur, échéance, score envoyé, état de la synchronisation,

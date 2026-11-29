@@ -32,7 +32,7 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.unit.dp
 import com.postuli.app.domain.models.Completude
 import com.postuli.app.domain.models.SyncStatus
-import com.postuli.app.ui.offre_list.ui_elements.Badge
+import com.postuli.app.ui.Badge
 
 /** Éléments communs aux écrans du dossier : complétude, état de l'envoi, cartes de section, badges. */
 

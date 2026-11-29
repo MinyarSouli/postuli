@@ -30,6 +30,9 @@ import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
+import com.postuli.app.ui.BandeauErreur
+import com.postuli.app.ui.BoutonPrincipal
+import com.postuli.app.ui.ChampTexte
 import com.postuli.app.ui.auth.state_holder.InscriptionViewModel
 import com.postuli.app.ui.auth.state_holder.ValidationAuth
 

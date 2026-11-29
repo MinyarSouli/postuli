@@ -43,13 +43,13 @@ import com.postuli.app.common.Constants
 import com.postuli.app.domain.models.Jugement
 import com.postuli.app.domain.models.OffreDetail
 import com.postuli.app.domain.models.peutPostuler
+import com.postuli.app.ui.BadgeEcheance
+import com.postuli.app.ui.BadgeStatut
 import com.postuli.app.ui.BandeauHorsLigne
 import com.postuli.app.ui.EtatErreur
 import com.postuli.app.ui.LigneMiseAJour
+import com.postuli.app.ui.enFrancais
 import com.postuli.app.ui.offre_detail.state_holder.OffreDetailViewModel
-import com.postuli.app.ui.offre_list.ui_elements.BadgeEcheance
-import com.postuli.app.ui.offre_list.ui_elements.BadgeStatut
-import com.postuli.app.ui.offre_list.ui_elements.enFrancais
 
 /**
  * Détail d'une offre (BF10), comme CoinDetailScreen dans Crypto, avec le loader et l'erreur hors du ?.let.

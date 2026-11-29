@@ -12,7 +12,7 @@ import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.hilt.navigation.compose.hiltViewModel
 import com.postuli.app.domain.models.ChampDossier
-import com.postuli.app.ui.auth.ui_elements.ChampTexte
+import com.postuli.app.ui.ChampTexte
 import com.postuli.app.ui.dossier.state_holder.FormulaireDossierViewModel
 
 /** Informations personnelles du dossier (BF3) : CIN, naissance, téléphone, adresse. */
