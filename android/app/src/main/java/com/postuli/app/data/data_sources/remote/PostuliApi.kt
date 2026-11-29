@@ -11,6 +11,7 @@ import com.postuli.app.data.data_sources.remote.dto.DocumentDto
 import com.postuli.app.data.data_sources.remote.dto.DossierDto
 import com.postuli.app.data.data_sources.remote.dto.DossierRequestDto
 import com.postuli.app.data.data_sources.remote.dto.LoginRequestDto
+import com.postuli.app.data.data_sources.remote.dto.MappingDto
 import com.postuli.app.data.data_sources.remote.dto.OffreDetailDto
 import com.postuli.app.data.data_sources.remote.dto.OffreDto
 import com.postuli.app.data.data_sources.remote.dto.RegisterRequestDto
@@ -87,4 +88,12 @@ interface PostuliApi {
     /** Enregistre le jeton FCM du téléphone pour recevoir les notifications push (204). */
     @POST("devices")
     suspend fun enregistrerAppareil(@Body requete: DeviceRequestDto): Response<Unit>
+
+    /** Formulaire de l'établissement de l'offre et correspondance de ses champs (BF24) ; 404 si inconnu. */
+    @GET("autofill/offres/{${Constants.PARAM_OFFRE_ID}}")
+    suspend fun getFormulaireOffre(@Path(Constants.PARAM_OFFRE_ID) offreId: Long): MappingDto
+
+    /** Envoi automatique par le serveur, UNIQUEMENT sur le faux site (BF25) → candidature ENVOYEE_CONFIRMEE. */
+    @POST("candidatures/{id}/envoi-automatique")
+    suspend fun envoyerAutomatiquement(@Path("id") candidatureId: Long): CandidatureDto
 }

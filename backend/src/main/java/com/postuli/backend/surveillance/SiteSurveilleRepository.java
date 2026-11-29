@@ -10,4 +10,7 @@ public interface SiteSurveilleRepository extends JpaRepository<SiteSurveille, Lo
 	List<SiteSurveille> findByActifTrueOrderByIdAsc();
 
 	List<SiteSurveille> findAllByOrderByIdAsc();
+
+	/** Les sites de cet établissement dont on connaît le formulaire de candidature (phase 17). */
+	List<SiteSurveille> findByEtablissementIdAndUrlFormulaireIsNotNullOrderByIdAsc(Long etablissementId);
 }

@@ -43,6 +43,7 @@ import com.postuli.app.ui.candidature_list.state_holder.CandidatureListViewModel
 @Composable
 fun CandidatureListScreen(
     onOuvrirOffre: (Long) -> Unit,
+    onRemplirFormulaire: (Long) -> Unit,
     viewModel: CandidatureListViewModel = hiltViewModel()
 ) {
     val state = viewModel.state.value
@@ -81,6 +82,7 @@ fun CandidatureListScreen(
                         candidature = candidature,
                         onOuvrirOffre = { onOuvrirOffre(candidature.offreId) },
                         onDeclarerEnvoi = { aDeclarer = candidature.offreId },
+                        onRemplirFormulaire = { onRemplirFormulaire(candidature.offreId) },
                         onChangerStatut = { statut ->
                             viewModel.effacerMessage()
                             viewModel.changerStatut(candidature.offreId, statut)

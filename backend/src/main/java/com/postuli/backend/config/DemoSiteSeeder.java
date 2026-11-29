@@ -1,19 +1,31 @@
 package com.postuli.backend.config;
 
+import com.postuli.backend.autofill.FieldMapping;
+import com.postuli.backend.autofill.FieldMappingRepository;
 import com.postuli.backend.demosite.AppelDemo;
 import com.postuli.backend.demosite.AppelDemoRepository;
 import com.postuli.backend.demosite.SiteDemo;
+import com.postuli.backend.offre.Etablissement;
+import com.postuli.backend.offre.EtablissementRepository;
+import com.postuli.backend.surveillance.SiteSurveille;
+import com.postuli.backend.surveillance.SiteSurveilleRepository;
 import java.time.LocalDate;
+import java.util.List;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.boot.CommandLineRunner;
 import org.springframework.context.annotation.Profile;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.annotation.Transactional;
 
 /**
- * Appels FICTIFS du faux site « ISET Démo », chargés avec le profil "dev" seulement s'il n'y en a aucun :
- * deux appels pour ISET Démo A, un pour ISET Démo B. Dates calculées à partir du jour du démarrage.
+ * Données FICTIVES du faux site « ISET Démo », chargées avec le profil "dev" :
+ * - phase 14 : deux appels pour ISET Démo A, un pour ISET Démo B (si aucun appel n'existe) ;
+ * - phase 17 : les établissements « ISET Démo A / B (fictif) », leur site (A surveillé, B seulement pour son
+ *   formulaire) et la correspondance des champs de leurs formulaires (si l'établissement n'existe pas encore).
+ * Les adresses partent de postuli.demo.url-base (http://localhost:8080 par défaut) ; l'app remplace « localhost »
+ * par l'adresse du PC qu'elle connaît.
  */
 @Slf4j
 @Component
@@ -21,11 +33,30 @@ import org.springframework.transaction.annotation.Transactional;
 @RequiredArgsConstructor
 public class DemoSiteSeeder implements CommandLineRunner {
 
+	/** Champs du dossier dans l'ordre : nom, prénom, email, CIN, naissance, téléphone, licence, moyennes L1 à L3. */
+	private static final List<String> CHAMPS_DOSSIER = List.of(
+			"nom", "prenom", "email", "cin", "dateNaissance", "telephone", "licence", "moyL1", "moyL2", "moyL3");
+	private static final List<String> CHAMPS_ISET_A = List.of(
+			"nom", "prenom", "email", "cin", "dateNaissance", "telephone", "licence", "moyenneL1", "moyenneL2", "moyenneL3");
+	private static final List<String> CHAMPS_ISET_B = List.of(
+			"nomFamille", "prenomCandidat", "courriel", "numCin", "naissance", "tel", "diplome", "moy1", "moy2", "moy3");
+
 	private final AppelDemoRepository appelRepository;
+	private final EtablissementRepository etablissementRepository;
+	private final SiteSurveilleRepository siteRepository;
+	private final FieldMappingRepository mappingRepository;
+
+	@Value("${postuli.demo.url-base:http://localhost:8080}")
+	private String urlBase;
 
 	@Override
 	@Transactional
 	public void run(String... args) {
+		chargerAppels();
+		chargerFormulaires();
+	}
+
+	private void chargerAppels() {
 		if (appelRepository.count() > 0) {
 			return;
 		}
@@ -38,5 +69,36 @@ public class DemoSiteSeeder implements CommandLineRunner {
 		appelRepository.save(new AppelDemo(SiteDemo.ISET_B, "Cycle ingénieur en informatique (fictif)",
 				"informatique", "Cycle ingénieur", aujourdhui.plusDays(20), null));
 		log.info("Faux site ISET Démo : 3 appels fictifs chargés.");
+	}
+
+	private void chargerFormulaires() {
+		if (etablissementRepository.existsByNom("ISET Démo A (fictif)")) {
+			return;
+		}
+		Etablissement a = etablissementRepository.save(new Etablissement("ISET Démo A (fictif)", "Nabeul", urlBase + "/demo"));
+		Etablissement b = etablissementRepository.save(new Etablissement("ISET Démo B (fictif)", "Tunis", urlBase + "/demo"));
+
+		SiteSurveille siteA = site(a, urlBase + "/demo/iset-a/appels", urlBase + "/demo/iset-a/candidature", true);
+		// ISET Démo B n'a pas de page d'appels : son site ne sert qu'au formulaire (pas surveillé)
+		SiteSurveille siteB = site(b, urlBase + "/demo/iset-b/candidature", urlBase + "/demo/iset-b/candidature", false);
+		correspondances(siteA, CHAMPS_ISET_A);
+		correspondances(siteB, CHAMPS_ISET_B);
+		log.info("Faux site ISET Démo : établissements, sites et correspondances des champs chargés.");
+	}
+
+	private SiteSurveille site(Etablissement etablissement, String url, String urlFormulaire, boolean actif) {
+		SiteSurveille site = new SiteSurveille();
+		site.setEtablissement(etablissement);
+		site.setUrl(url);
+		site.getMotsCles().addAll(List.of("mastère", "cycle ingénieur"));
+		site.setActif(actif);
+		site.setUrlFormulaire(urlFormulaire);
+		return siteRepository.save(site);
+	}
+
+	private void correspondances(SiteSurveille site, List<String> champsSite) {
+		for (int i = 0; i < champsSite.size(); i++) {
+			mappingRepository.save(new FieldMapping(site, champsSite.get(i), CHAMPS_DOSSIER.get(i)));
+		}
 	}
 }

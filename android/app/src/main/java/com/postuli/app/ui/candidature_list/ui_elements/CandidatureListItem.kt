@@ -15,6 +15,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.CloudUpload
 import androidx.compose.material.icons.outlined.Edit
+import androidx.compose.material.icons.outlined.EditNote
 import androidx.compose.material.icons.outlined.ErrorOutline
 import androidx.compose.material.icons.automirrored.outlined.Send
 import androidx.compose.material3.Button
@@ -53,6 +54,7 @@ fun CandidatureListItem(
     candidature: Candidature,
     onOuvrirOffre: () -> Unit,
     onDeclarerEnvoi: () -> Unit,
+    onRemplirFormulaire: () -> Unit,
     onChangerStatut: (StatutCandidature) -> Unit,
     onRetirer: () -> Unit
 ) {
@@ -91,7 +93,7 @@ fun CandidatureListItem(
             )
             EtatSynchronisation(candidature)
             Spacer(modifier = Modifier.height(12.dp))
-            Actions(candidature, onDeclarerEnvoi, onChangerStatut, onRetirer)
+            Actions(candidature, onDeclarerEnvoi, onRemplirFormulaire, onChangerStatut, onRetirer)
         }
     }
 }
@@ -129,6 +131,7 @@ private fun EtatSynchronisation(candidature: Candidature) {
 private fun Actions(
     candidature: Candidature,
     onDeclarerEnvoi: () -> Unit,
+    onRemplirFormulaire: () -> Unit,
     onChangerStatut: (StatutCandidature) -> Unit,
     onRetirer: () -> Unit
 ) {
@@ -140,10 +143,18 @@ private fun Actions(
     val statut = candidature.statut
     when {
         statut == StatutCandidature.A_ENVOYER -> {
-            Button(onClick = onDeclarerEnvoi) {
-                Icon(Icons.AutoMirrored.Outlined.Send, contentDescription = null, modifier = Modifier.size(18.dp))
-                Spacer(modifier = Modifier.width(8.dp))
-                Text("J'ai envoyé ma candidature")
+            FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                // Pré-remplir le formulaire officiel (BF24), ou envoi automatique sur le faux site (BF25)
+                Button(onClick = onRemplirFormulaire) {
+                    Icon(Icons.Outlined.EditNote, contentDescription = null, modifier = Modifier.size(18.dp))
+                    Spacer(modifier = Modifier.width(8.dp))
+                    Text("Remplir le formulaire")
+                }
+                OutlinedButton(onClick = onDeclarerEnvoi) {
+                    Icon(Icons.AutoMirrored.Outlined.Send, contentDescription = null, modifier = Modifier.size(18.dp))
+                    Spacer(modifier = Modifier.width(8.dp))
+                    Text("J'ai envoyé")
+                }
             }
         }
         !statut.estFinal -> {

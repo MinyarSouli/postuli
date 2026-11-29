@@ -23,6 +23,8 @@ import com.postuli.app.data.data_sources.remote.AuthInterceptor
 import com.postuli.app.data.data_sources.remote.PostuliApi
 import com.postuli.app.data.repositories.AuthRepository
 import com.postuli.app.data.repositories.AuthRepositoryImpl
+import com.postuli.app.data.repositories.AutofillRepository
+import com.postuli.app.data.repositories.AutofillRepositoryImpl
 import com.postuli.app.data.repositories.CandidatureRepository
 import com.postuli.app.data.repositories.CandidatureRepositoryImpl
 import com.postuli.app.data.repositories.DossierRepository
@@ -166,6 +168,16 @@ object AppModule {
     @Singleton
     fun provideNotificationRepository(api: PostuliApi, serviceFcm: ServiceFcm, tokenStore: TokenStore): NotificationRepository {
         return NotificationRepositoryImpl(api, serviceFcm, tokenStore)
+    }
+
+    @Provides
+    @Singleton
+    fun provideAutofillRepository(
+        api: PostuliApi,
+        candidatureDao: CandidatureDao,
+        synchronisation: SynchronisationCandidatures
+    ): AutofillRepository {
+        return AutofillRepositoryImpl(api, candidatureDao, synchronisation)
     }
 
     @Provides

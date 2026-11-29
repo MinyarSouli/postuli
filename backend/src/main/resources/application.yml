@@ -49,3 +49,8 @@ postuli:
     rappels-serveur: false
     rappels:
       cron: "0 0 8 * * *"
+  demo:
+    # Faux site (phases 14 et 17) : adresse de base utilisée par le jeu de données, et hôtes où l'envoi automatique
+    # est permis (JAMAIS un vrai établissement : seulement ces hôtes ET un chemin /demo/...)
+    url-base: http://localhost:8080
+    hotes: localhost,127.0.0.1

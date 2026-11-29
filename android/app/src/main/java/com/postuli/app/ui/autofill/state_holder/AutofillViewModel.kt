@@ -1,0 +1,97 @@
+package com.postuli.app.ui.autofill.state_holder
+
+import androidx.compose.runtime.State
+import androidx.compose.runtime.mutableStateOf
+import androidx.lifecycle.SavedStateHandle
+import androidx.lifecycle.ViewModel
+import androidx.lifecycle.viewModelScope
+import com.postuli.app.common.Constants
+import com.postuli.app.common.Resource
+import com.postuli.app.domain.models.StatutCandidature
+import com.postuli.app.domain.use_cases.ChangerStatutCandidatureUseCase
+import com.postuli.app.domain.use_cases.EnvoyerAutomatiquementUseCase
+import com.postuli.app.domain.use_cases.GetCandidaturesUseCase
+import com.postuli.app.domain.use_cases.GetFormulaireAutofillUseCase
+import dagger.hilt.android.lifecycle.HiltViewModel
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.launchIn
+import kotlinx.coroutines.flow.onEach
+import javax.inject.Inject
+
+/**
+ * Remplissage du formulaire officiel pour l'offre de la route (BF24, BF25) :
+ * charge le formulaire et les valeurs du dossier, suit la candidature, et propose soit « J'ai envoyé ma
+ * candidature » (vrais sites : l'étudiante envoie elle-même), soit l'envoi automatique (faux site seulement).
+ */
+@HiltViewModel
+class AutofillViewModel @Inject constructor(
+    private val getFormulaireAutofillUseCase: GetFormulaireAutofillUseCase,
+    private val envoyerAutomatiquementUseCase: EnvoyerAutomatiquementUseCase,
+    private val changerStatutCandidatureUseCase: ChangerStatutCandidatureUseCase,
+    getCandidaturesUseCase: GetCandidaturesUseCase,
+    savedStateHandle: SavedStateHandle
+) : ViewModel() {
+    private val _state = mutableStateOf(AutofillState())
+    val state: State<AutofillState> = _state
+
+    private val offreId: Long? = savedStateHandle.get<String>(Constants.PARAM_OFFRE_ID)?.toLongOrNull()
+
+    init {
+        chargerFormulaire()
+        getCandidaturesUseCase().onEach { result ->
+            val cache = result.data ?: return@onEach
+            _state.value = _state.value.copy(candidature = cache.candidatures.firstOrNull { it.offreId == offreId })
+        }.launchIn(viewModelScope)
+    }
+
+    fun reessayer() {
+        chargerFormulaire()
+    }
+
+    /** Résultat du script de pré-remplissage, renvoyé par la WebView. */
+    fun onChampsRemplis(nombre: Int) {
+        // La page de confirmation (après l'envoi) n'a plus de champs : on garde le nombre du formulaire
+        if (nombre > 0 || _state.value.champsRemplis == null) {
+            _state.value = _state.value.copy(champsRemplis = nombre)
+        }
+    }
+
+    fun envoyerAutomatiquement() {
+        val id = offreId ?: return
+        lancer(envoyerAutomatiquementUseCase(id))
+    }
+
+    /** L'étudiante a envoyé elle-même le formulaire affiché (vrai site) : A_ENVOYER → ENVOYEE_DECLAREE. */
+    fun declarerEnvoi() {
+        val id = offreId ?: return
+        lancer(changerStatutCandidatureUseCase(id, StatutCandidature.ENVOYEE_DECLAREE))
+    }
+
+    private fun chargerFormulaire() {
+        val id = offreId
+        if (id == null) {
+            _state.value = AutofillState(error = "Offre introuvable.")
+            return
+        }
+        getFormulaireAutofillUseCase(id).onEach { result ->
+            when (result) {
+                is Resource.Loading -> _state.value = _state.value.copy(isLoading = true, error = "")
+                is Resource.Success -> _state.value = _state.value.copy(formulaire = result.data, isLoading = false)
+                is Resource.Error -> _state.value = _state.value.copy(isLoading = false, error = result.message ?: "Erreur inattendue")
+            }
+        }.launchIn(viewModelScope)
+    }
+
+    private fun lancer(action: Flow<Resource<Unit>>) {
+        action.onEach { result ->
+            when (result) {
+                is Resource.Loading -> _state.value = _state.value.copy(envoiEnCours = true, message = "")
+                is Resource.Success -> _state.value = _state.value.copy(envoiEnCours = false, termine = true)
+                is Resource.Error -> _state.value = _state.value.copy(
+                    envoiEnCours = false,
+                    message = result.message ?: "Erreur inattendue"
+                )
+            }
+        }.launchIn(viewModelScope)
+    }
+}

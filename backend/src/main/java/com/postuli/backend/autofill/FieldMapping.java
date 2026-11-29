@@ -38,4 +38,10 @@ public class FieldMapping {
 
 	@Column(name = "champ_dossier", nullable = false)
 	private String champDossier;
+
+	public FieldMapping(SiteSurveille site, String champSite, String champDossier) {
+		this.site = site;
+		this.champSite = champSite;
+		this.champDossier = champDossier;
+	}
 }

@@ -57,4 +57,11 @@ public class SiteSurveille {
 
 	@Column(nullable = false)
 	private boolean actif = true;
+
+	/**
+	 * Adresse du formulaire de candidature de l'établissement (remplissage automatique, phase 17) ;
+	 * null si on ne connaît pas son formulaire. Ses champs sont décrits par FieldMapping.
+	 */
+	@Column(name = "url_formulaire")
+	private String urlFormulaire;
 }

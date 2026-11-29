@@ -60,6 +60,7 @@ import com.postuli.app.ui.offre_list.ui_elements.enFrancais
 fun OffreDetailScreen(
     onRetour: () -> Unit,
     onVoirCandidatures: () -> Unit,
+    onRemplirFormulaire: (Long) -> Unit,
     viewModel: OffreDetailViewModel = hiltViewModel()
 ) {
     val state = viewModel.state.value
@@ -101,7 +102,8 @@ fun OffreDetailScreen(
                         postulationEnCours = state.postulationEnCours,
                         message = state.messagePostulation,
                         onPostuler = viewModel::postuler,
-                        onVoirCandidatures = onVoirCandidatures
+                        onVoirCandidatures = onVoirCandidatures,
+                        onRemplirFormulaire = { onRemplirFormulaire(offreDetail.id) }
                     )
                 }
             }

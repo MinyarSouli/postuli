@@ -26,6 +26,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import com.postuli.app.domain.models.Candidature
 import com.postuli.app.domain.models.Jugement
+import com.postuli.app.domain.models.StatutCandidature
 import com.postuli.app.domain.models.StatutEligibilite
 import com.postuli.app.domain.models.SyncStatus
 import com.postuli.app.domain.models.enFrancais
@@ -43,7 +44,8 @@ fun CandidatureOffre(
     postulationEnCours: Boolean,
     message: String,
     onPostuler: () -> Unit,
-    onVoirCandidatures: () -> Unit
+    onVoirCandidatures: () -> Unit,
+    onRemplirFormulaire: () -> Unit
 ) {
     var confirmer by rememberSaveable { mutableStateOf(false) }
 
@@ -60,6 +62,11 @@ fun CandidatureOffre(
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurface
                 )
+                if (candidature.statut == StatutCandidature.A_ENVOYER) {
+                    Button(onClick = onRemplirFormulaire, modifier = Modifier.fillMaxWidth()) {
+                        Text("Remplir le formulaire officiel")
+                    }
+                }
                 OutlinedButton(onClick = onVoirCandidatures) { Text("Voir mes candidatures") }
             }
             !peutPostuler -> Text(

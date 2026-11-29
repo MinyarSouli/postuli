@@ -25,6 +25,7 @@ import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import com.postuli.app.common.Constants
 import com.postuli.app.ui.auth.ui_elements.ConnexionScreen
+import com.postuli.app.ui.autofill.ui_elements.AutofillScreen
 import com.postuli.app.ui.auth.ui_elements.InscriptionScreen
 import com.postuli.app.ui.candidature_list.ui_elements.CandidatureListScreen
 import com.postuli.app.ui.dossier.ui_elements.DocumentsScreen
@@ -144,7 +145,8 @@ class MainActivity : ComponentActivity() {
                         composable(route = Screen.OffreDetailScreen.route + "/{${Constants.PARAM_OFFRE_ID}}") {
                             OffreDetailScreen(
                                 onRetour = { navController.popBackStack() },
-                                onVoirCandidatures = { allerAOnglet(navController, Screen.CandidatureListScreen.route) }
+                                onVoirCandidatures = { allerAOnglet(navController, Screen.CandidatureListScreen.route) },
+                                onRemplirFormulaire = { offreId -> navController.navigate(Screen.AutofillScreen.route + "/$offreId") }
                             )
                         }
                         composable(route = Screen.DossierScreen.route) {
@@ -168,9 +170,13 @@ class MainActivity : ComponentActivity() {
                             PreferencesScreen(onRetour = { navController.popBackStack() })
                         }
                         composable(route = Screen.CandidatureListScreen.route) {
-                            CandidatureListScreen(onOuvrirOffre = { offreId ->
-                                navController.navigate(Screen.OffreDetailScreen.route + "/$offreId")
-                            })
+                            CandidatureListScreen(
+                                onOuvrirOffre = { offreId -> navController.navigate(Screen.OffreDetailScreen.route + "/$offreId") },
+                                onRemplirFormulaire = { offreId -> navController.navigate(Screen.AutofillScreen.route + "/$offreId") }
+                            )
+                        }
+                        composable(route = Screen.AutofillScreen.route + "/{${Constants.PARAM_OFFRE_ID}}") {
+                            AutofillScreen(onRetour = { navController.popBackStack() })
                         }
                         composable(route = Screen.ProfilScreen.route) {
                             ProfilScreen(onDeconnecte = {
