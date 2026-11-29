@@ -1,9 +1,6 @@
 package com.postuli.app.data.data_sources.remote.dto
 
-import com.postuli.app.domain.models.Offre
-import com.postuli.app.domain.models.StatutOffre
-import com.postuli.app.domain.models.TypeOffre
-import java.time.LocalDate
+import com.postuli.app.data.data_sources.local.entities.OffreEntity
 
 /** Une offre de la liste GET /offres (comme CoinDto dans Crypto). Les dates arrivent en texte « yyyy-MM-dd ». */
 data class OffreDto(
@@ -18,16 +15,30 @@ data class OffreDto(
     val statut: String?
 )
 
-fun OffreDto.toOffre(): Offre {
-    return Offre(
+/**
+ * Ligne de cache pour cette offre de la liste. Les champs du détail (lien, conditions, pièces, formule, seuil)
+ * ne sont pas dans la liste : on garde ceux déjà en cache, pour ne pas perdre un détail téléchargé.
+ */
+fun OffreDto.toOffreEntity(maintenant: Long, enCache: OffreEntity?): OffreEntity {
+    return OffreEntity(
         id = id,
         titre = titre,
-        type = TypeOffre.depuis(type),
+        type = type,
         domaine = domaine,
-        etablissement = etablissement.toEtablissement(),
+        etablissementId = etablissement.id,
+        etablissementNom = etablissement.nom,
+        etablissementVille = etablissement.ville,
+        etablissementSiteWeb = etablissement.siteWeb ?: enCache?.etablissementSiteWeb,
         nbPlaces = nbPlaces,
-        dateOuverture = dateOuverture?.let { LocalDate.parse(it) },
-        dateLimite = dateLimite?.let { LocalDate.parse(it) },
-        statut = StatutOffre.depuis(statut)
+        dateOuverture = dateOuverture,
+        dateLimite = dateLimite,
+        statut = statut,
+        lienOfficiel = enCache?.lienOfficiel,
+        conditionsJson = enCache?.conditionsJson,
+        piecesJson = enCache?.piecesJson,
+        formuleJson = enCache?.formuleJson,
+        seuilAnneePrecedente = enCache?.seuilAnneePrecedente,
+        lastFetchedAt = maintenant,
+        detailFetchedAt = enCache?.detailFetchedAt
     )
 }

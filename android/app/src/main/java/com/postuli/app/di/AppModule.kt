@@ -5,9 +5,12 @@ import androidx.datastore.core.DataStore
 import androidx.datastore.preferences.core.PreferenceDataStoreFactory
 import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.preferencesDataStoreFile
+import androidx.room.Room
 import com.postuli.app.BuildConfig
 import com.postuli.app.common.Constants
+import com.postuli.app.data.data_sources.local.PostuliLocalDB
 import com.postuli.app.data.data_sources.local.TokenStore
+import com.postuli.app.data.data_sources.local.dao.OffreDao
 import com.postuli.app.data.data_sources.remote.AuthInterceptor
 import com.postuli.app.data.data_sources.remote.PostuliApi
 import com.postuli.app.data.repositories.AuthRepository
@@ -76,7 +79,19 @@ object AppModule {
 
     @Provides
     @Singleton
-    fun provideOffreRepository(api: PostuliApi): OffreRepository {
-        return OffreRepositoryImpl(api)
+    fun provideLocalDB(@ApplicationContext context: Context): PostuliLocalDB {
+        return Room.databaseBuilder(context, PostuliLocalDB::class.java, PostuliLocalDB.NOM).build()
+    }
+
+    @Provides
+    @Singleton
+    fun provideOffreDao(db: PostuliLocalDB): OffreDao {
+        return db.offreDao
+    }
+
+    @Provides
+    @Singleton
+    fun provideOffreRepository(api: PostuliApi, offreDao: OffreDao): OffreRepository {
+        return OffreRepositoryImpl(api, offreDao)
     }
 }

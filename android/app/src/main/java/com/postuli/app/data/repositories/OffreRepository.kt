@@ -1,11 +1,28 @@
 package com.postuli.app.data.repositories
 
-import com.postuli.app.data.data_sources.remote.dto.OffreDetailDto
-import com.postuli.app.data.data_sources.remote.dto.OffreDto
-import com.postuli.app.domain.models.FiltresOffres
+import com.postuli.app.data.data_sources.local.entities.OffreEntity
+import kotlinx.coroutines.flow.Flow
 
-/** Accès aux offres (comme CoinRepository dans Crypto). Phase 9 : réseau seul ; le cache Room arrive en phase 10. */
+/**
+ * Accès aux offres, offline-first (comme CoinRepository dans Crypto, section 4.4) :
+ * la lecture vient TOUJOURS du cache Room ; le réseau sert seulement à remettre ce cache à jour.
+ */
 interface OffreRepository {
-    suspend fun getOffres(filtres: FiltresOffres): List<OffreDto>
-    suspend fun getOffreById(offreId: Long): OffreDetailDto
+    /** Toutes les offres du cache ; réémis à chaque mise à jour de la table. */
+    fun getOffres(): Flow<List<OffreEntity>>
+
+    /** Heure (millisecondes) de la dernière mise à jour réussie de la liste, null si le cache est vide. */
+    fun getDerniereMiseAJour(): Flow<Long?>
+
+    /** Une offre du cache (null si elle n'y est pas). */
+    fun getOffre(offreId: Long): Flow<OffreEntity?>
+
+    /**
+     * Télécharge la liste et remplace le cache, si le cache a plus de 6 h ou si [forcer] est vrai
+     * (tirage vers le bas, « Réessayer »). Lance HttpException ou IOException en cas d'échec.
+     */
+    suspend fun rafraichirOffres(forcer: Boolean)
+
+    /** Même principe pour le détail d'une offre (conditions, pièces, formule, seuil). */
+    suspend fun rafraichirOffre(offreId: Long, forcer: Boolean)
 }

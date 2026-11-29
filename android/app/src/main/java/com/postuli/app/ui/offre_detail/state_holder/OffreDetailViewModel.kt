@@ -8,15 +8,21 @@ import androidx.lifecycle.viewModelScope
 import com.postuli.app.common.Constants
 import com.postuli.app.common.Resource
 import com.postuli.app.domain.use_cases.GetOffreDetailUseCase
+import com.postuli.app.domain.use_cases.RafraichirOffreUseCase
 import dagger.hilt.android.lifecycle.HiltViewModel
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.launchIn
 import kotlinx.coroutines.flow.onEach
 import javax.inject.Inject
 
-/** Charge le détail de l'offre dont l'identifiant est dans la route (comme CoinDetailViewModel). */
+/**
+ * Détail de l'offre dont l'identifiant est dans la route (comme CoinDetailViewModel), offline-first :
+ * on observe Room, et on télécharge le détail s'il manque ou s'il a plus de 6 h.
+ */
 @HiltViewModel
 class OffreDetailViewModel @Inject constructor(
     private val getOffreDetailUseCase: GetOffreDetailUseCase,
+    private val rafraichirOffreUseCase: RafraichirOffreUseCase,
     savedStateHandle: SavedStateHandle
 ) : ViewModel() {
     private val _state = mutableStateOf(OffreDetailState())
@@ -25,30 +31,49 @@ class OffreDetailViewModel @Inject constructor(
     /** Identifiant lu dans la route « offre_detail_screen/{offreId} ». */
     private val offreId: Long? = savedStateHandle.get<String>(Constants.PARAM_OFFRE_ID)?.toLongOrNull()
 
+    private var rafraichissement: Job? = null
+
     init {
-        getOffreDetail()
-    }
-
-    fun reessayer() {
-        getOffreDetail()
-    }
-
-    private fun getOffreDetail() {
         val id = offreId
         if (id == null) {
-            _state.value = OffreDetailState(error = "Offre introuvable.")
-            return
+            _state.value = OffreDetailState(error = "Offre introuvable.", cacheLu = true)
+        } else {
+            observerOffre(id)
+            mettreAJour(id, forcer = false)
         }
+    }
+
+    /** Bouton « Réessayer », bandeau « Hors ligne » ou tirage vers le bas. */
+    fun rafraichir() {
+        offreId?.let { mettreAJour(it, forcer = true) }
+    }
+
+    private fun observerOffre(id: Long) {
         getOffreDetailUseCase(id).onEach { result ->
             when (result) {
-                is Resource.Loading -> {
-                    _state.value = OffreDetailState(isLoading = true)
-                }
+                is Resource.Loading -> Unit
                 is Resource.Success -> {
-                    _state.value = OffreDetailState(offreDetail = result.data)
+                    _state.value = _state.value.copy(offreDetail = result.data, cacheLu = true)
                 }
                 is Resource.Error -> {
-                    _state.value = OffreDetailState(error = result.message ?: "Erreur inattendue")
+                    _state.value = _state.value.copy(error = result.message ?: "Erreur inattendue", cacheLu = true)
+                }
+            }
+        }.launchIn(viewModelScope)
+    }
+
+    private fun mettreAJour(id: Long, forcer: Boolean) {
+        if (rafraichissement?.isActive == true) return
+        rafraichissement = rafraichirOffreUseCase(id, forcer).onEach { result ->
+            when (result) {
+                is Resource.Loading -> {
+                    _state.value = _state.value.copy(isLoading = true)
+                }
+                is Resource.Success -> {
+                    _state.value = _state.value.copy(isLoading = false, error = "")
+                }
+                is Resource.Error -> {
+                    _state.value = _state.value.copy(isLoading = false, error = result.message ?: "Erreur inattendue")
                 }
             }
         }.launchIn(viewModelScope)

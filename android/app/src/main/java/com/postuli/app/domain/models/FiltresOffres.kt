@@ -1,9 +1,27 @@
 package com.postuli.app.domain.models
 
+import java.time.LocalDate
+
 /** Filtres de la liste des offres (BF9) ; null = filtre non utilisé. Par défaut : offres ouvertes seulement. */
 data class FiltresOffres(
     val domaine: String? = null,
     val type: TypeOffre? = null,
     val ville: String? = null,
     val ouvertesUniquement: Boolean = true
-)
+) {
+    /**
+     * Vrai si l'offre passe tous les filtres. Mêmes règles que le serveur (GET /offres) :
+     * domaine et ville sans tenir compte des majuscules ; « ouverte » = statut OUVERTE et date limite
+     * non dépassée (une offre sans date limite compte comme ouverte).
+     */
+    fun accepte(offre: Offre, aujourdhui: LocalDate = LocalDate.now()): Boolean {
+        if (domaine != null && !domaine.equals(offre.domaine, ignoreCase = true)) return false
+        if (type != null && type != offre.type) return false
+        if (ville != null && !ville.equals(offre.etablissement.ville, ignoreCase = true)) return false
+        if (ouvertesUniquement) {
+            if (offre.statut != StatutOffre.OUVERTE) return false
+            if (offre.dateLimite != null && offre.dateLimite.isBefore(aujourdhui)) return false
+        }
+        return true
+    }
+}

@@ -5,6 +5,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
@@ -13,6 +14,7 @@ import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
+import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -20,11 +22,16 @@ import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import com.postuli.app.domain.models.FiltresOffres
 import com.postuli.app.domain.models.Offre
+import com.postuli.app.ui.BandeauHorsLigne
 import com.postuli.app.ui.EtatErreur
 import com.postuli.app.ui.EtatVide
+import com.postuli.app.ui.LigneMiseAJour
 import com.postuli.app.ui.offre_list.state_holder.OffreListViewModel
 
-/** Onglet Offres : filtres puis liste des offres (comme CoinListScreen dans Crypto). */
+/**
+ * Onglet Offres : filtres, fraîcheur du cache, puis liste (comme CoinListScreen dans Crypto).
+ * La liste vient toujours du cache Room ; tirer vers le bas demande une mise à jour au serveur.
+ */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun OffreListScreen(
@@ -32,6 +39,7 @@ fun OffreListScreen(
     viewModel: OffreListViewModel = hiltViewModel()
 ) {
     val state = viewModel.state.value
+    val cacheVide = state.misAJourLe == null
 
     Column(modifier = Modifier.fillMaxSize()) {
         TopAppBar(title = { Text("Offres") })
@@ -41,8 +49,27 @@ fun OffreListScreen(
             villes = state.villesDisponibles,
             onFiltresChange = viewModel::onFiltresChange
         )
+        state.misAJourLe?.let { misAJourLe ->
+            if (state.error.isNotBlank()) {
+                BandeauHorsLigne(
+                    misAJourLe = misAJourLe,
+                    onReessayer = viewModel::rafraichir,
+                    modifier = Modifier.padding(start = 16.dp, end = 16.dp, bottom = 8.dp)
+                )
+            } else {
+                LigneMiseAJour(
+                    misAJourLe = misAJourLe,
+                    modifier = Modifier.padding(start = 20.dp, end = 16.dp, bottom = 8.dp)
+                )
+            }
+        }
 
-        Box(modifier = Modifier.fillMaxSize()) {
+        PullToRefreshBox(
+            // La roue du haut seulement quand une liste est déjà affichée ; sinon, loader au centre
+            isRefreshing = state.isLoading && !cacheVide,
+            onRefresh = viewModel::rafraichir,
+            modifier = Modifier.fillMaxSize()
+        ) {
             LazyColumn(
                 modifier = Modifier.fillMaxSize(),
                 contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 4.dp, bottom = 16.dp),
@@ -55,30 +82,36 @@ fun OffreListScreen(
                     )
                 }
             }
-            if (!state.isLoading && state.error.isBlank() && state.offres.isEmpty()) {
-                val filtresParDefaut = state.filtres == FiltresOffres()
-                EtatVide(
-                    icone = Icons.Outlined.SearchOff,
-                    titre = if (filtresParDefaut) "Aucune offre ouverte pour le moment" else "Aucune offre ne correspond",
-                    message = if (filtresParDefaut) {
-                        "Les nouveaux appels à candidature apparaîtront ici. Retire « Ouvertes uniquement » pour voir les offres fermées."
-                    } else {
-                        "Essaie d'autres filtres, ou efface-les pour revoir toutes les offres ouvertes."
-                    },
-                    libelleAction = if (filtresParDefaut) null else "Effacer les filtres",
-                    onAction = viewModel::effacerFiltres,
-                    modifier = Modifier.align(Alignment.Center)
-                )
-            }
-            if (state.error.isNotBlank()) {
-                EtatErreur(
-                    message = state.error,
-                    onReessayer = viewModel::reessayer,
-                    modifier = Modifier.align(Alignment.Center)
-                )
-            }
-            if (state.isLoading) {
-                CircularProgressIndicator(modifier = Modifier.align(Alignment.Center))
+            // États affichés hors du contenu, seulement quand aucune offre n'est affichée
+            if (state.offres.isEmpty()) {
+                when {
+                    !state.cacheLu || (state.isLoading && cacheVide) -> {
+                        CircularProgressIndicator(modifier = Modifier.align(Alignment.Center))
+                    }
+                    state.error.isNotBlank() && cacheVide -> {
+                        // Rien en cache et pas de serveur : il n'y a rien à montrer
+                        EtatErreur(
+                            message = state.error,
+                            onReessayer = viewModel::rafraichir,
+                            modifier = Modifier.align(Alignment.Center)
+                        )
+                    }
+                    else -> {
+                        val filtresParDefaut = state.filtres == FiltresOffres()
+                        EtatVide(
+                            icone = Icons.Outlined.SearchOff,
+                            titre = if (filtresParDefaut) "Aucune offre ouverte pour le moment" else "Aucune offre ne correspond",
+                            message = if (filtresParDefaut) {
+                                "Les nouveaux appels à candidature apparaîtront ici. Retire « Ouvertes uniquement » pour voir les offres fermées."
+                            } else {
+                                "Essaie d'autres filtres, ou efface-les pour revoir toutes les offres ouvertes."
+                            },
+                            libelleAction = if (filtresParDefaut) null else "Effacer les filtres",
+                            onAction = viewModel::effacerFiltres,
+                            modifier = Modifier.align(Alignment.Center)
+                        )
+                    }
+                }
             }
         }
     }

@@ -1,9 +1,7 @@
 package com.postuli.app.data.data_sources.remote.dto
 
-import com.postuli.app.domain.models.OffreDetail
-import com.postuli.app.domain.models.StatutOffre
-import com.postuli.app.domain.models.TypeOffre
-import java.time.LocalDate
+import com.postuli.app.data.data_sources.local.entities.OffreEntity
+import com.postuli.app.data.data_sources.local.entities.gson
 
 /** Détail d'une offre GET /offres/{id} (comme CoinDetailDto dans Crypto). */
 data class OffreDetailDto(
@@ -23,21 +21,30 @@ data class OffreDetailDto(
     val seuilAnneePrecedente: Double?
 )
 
-fun OffreDetailDto.toOffreDetail(): OffreDetail {
-    return OffreDetail(
+/**
+ * Ligne de cache complète pour cette offre. lastFetchedAt (heure de la liste) est gardé s'il existe :
+ * ouvrir un détail ne doit pas faire croire que toute la liste vient d'être mise à jour.
+ */
+fun OffreDetailDto.toOffreEntity(maintenant: Long, enCache: OffreEntity?): OffreEntity {
+    return OffreEntity(
         id = id,
         titre = titre,
-        type = TypeOffre.depuis(type),
+        type = type,
         domaine = domaine,
-        etablissement = etablissement.toEtablissement(),
+        etablissementId = etablissement.id,
+        etablissementNom = etablissement.nom,
+        etablissementVille = etablissement.ville,
+        etablissementSiteWeb = etablissement.siteWeb,
         nbPlaces = nbPlaces,
-        dateOuverture = dateOuverture?.let { LocalDate.parse(it) },
-        dateLimite = dateLimite?.let { LocalDate.parse(it) },
+        dateOuverture = dateOuverture,
+        dateLimite = dateLimite,
+        statut = statut,
         lienOfficiel = lienOfficiel,
-        statut = StatutOffre.depuis(statut),
-        conditions = conditions.orEmpty().map { it.toCondition() },
-        piecesRequises = piecesRequises.orEmpty(),
-        formuleScore = formuleScore.orEmpty(),
-        seuilAnneePrecedente = seuilAnneePrecedente
+        conditionsJson = gson.toJson(conditions.orEmpty()),
+        piecesJson = gson.toJson(piecesRequises.orEmpty()),
+        formuleJson = gson.toJson(formuleScore.orEmpty()),
+        seuilAnneePrecedente = seuilAnneePrecedente,
+        lastFetchedAt = enCache?.lastFetchedAt ?: maintenant,
+        detailFetchedAt = maintenant
     )
 }

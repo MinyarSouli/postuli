@@ -1,10 +1,13 @@
 package com.postuli.app.ui
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -12,6 +15,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.CloudOff
+import androidx.compose.material.icons.outlined.CloudDone
 import androidx.compose.material.icons.outlined.Refresh
 import androidx.compose.material3.Button
 import androidx.compose.material3.Icon
@@ -25,10 +29,13 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import java.time.Duration
+import java.time.Instant
 
 /**
- * États communs à tous les écrans qui chargent des données : erreur avec « Réessayer » et liste vide.
- * Ils sont posés au centre de l'écran, en dehors du contenu (comme le loader de Crypto).
+ * États communs à tous les écrans qui chargent des données : erreur avec « Réessayer », liste vide,
+ * bandeau « Hors ligne » et date de mise à jour du cache.
+ * L'erreur et la liste vide sont posées au centre de l'écran, en dehors du contenu (comme le loader de Crypto).
  */
 @Composable
 fun EtatErreur(
@@ -116,5 +123,75 @@ private fun EtatCentre(
         )
         Spacer(modifier = Modifier.height(20.dp))
         action()
+    }
+}
+
+/**
+ * Bandeau affiché quand la mise à jour a échoué mais que le cache est montré :
+ * « Hors ligne · mis à jour il y a X ». Le toucher relance la mise à jour.
+ */
+@Composable
+fun BandeauHorsLigne(
+    misAJourLe: Instant,
+    onReessayer: () -> Unit,
+    modifier: Modifier = Modifier
+) {
+    Row(
+        modifier = modifier
+            .fillMaxWidth()
+            .background(MaterialTheme.colorScheme.tertiaryContainer, MaterialTheme.shapes.medium)
+            .clickable(onClick = onReessayer)
+            .padding(horizontal = 12.dp, vertical = 10.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Icon(
+            Icons.Outlined.CloudOff,
+            contentDescription = null,
+            tint = MaterialTheme.colorScheme.onTertiaryContainer,
+            modifier = Modifier.size(20.dp)
+        )
+        Spacer(modifier = Modifier.width(10.dp))
+        Text(
+            text = "Hors ligne · mis à jour ${ilYA(misAJourLe)}",
+            style = MaterialTheme.typography.bodyMedium,
+            color = MaterialTheme.colorScheme.onTertiaryContainer,
+            modifier = Modifier.weight(1f)
+        )
+        Icon(
+            Icons.Outlined.Refresh,
+            contentDescription = "Réessayer",
+            tint = MaterialTheme.colorScheme.onTertiaryContainer,
+            modifier = Modifier.size(20.dp)
+        )
+    }
+}
+
+/** Petite ligne discrète « Mis à jour il y a X » (fraîcheur des données, section 3 du cahier des charges). */
+@Composable
+fun LigneMiseAJour(misAJourLe: Instant, modifier: Modifier = Modifier) {
+    Row(modifier = modifier, verticalAlignment = Alignment.CenterVertically) {
+        Icon(
+            Icons.Outlined.CloudDone,
+            contentDescription = null,
+            tint = MaterialTheme.colorScheme.onSurfaceVariant,
+            modifier = Modifier.size(16.dp)
+        )
+        Spacer(modifier = Modifier.width(6.dp))
+        Text(
+            text = "Mis à jour ${ilYA(misAJourLe)}",
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant
+        )
+    }
+}
+
+/** « à l'instant », « il y a 5 min », « il y a 3 h », « il y a 2 j ». */
+fun ilYA(moment: Instant, maintenant: Instant = Instant.now()): String {
+    val minutes = Duration.between(moment, maintenant).toMinutes().coerceAtLeast(0)
+    return when {
+        minutes < 1 -> "à l'instant"
+        minutes < 60 -> "il y a $minutes min"
+        minutes < 24 * 60 -> "il y a ${minutes / 60} h"
+        else -> "il y a ${minutes / (24 * 60)} j"
     }
 }

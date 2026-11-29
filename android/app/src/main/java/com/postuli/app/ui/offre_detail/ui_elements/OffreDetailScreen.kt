@@ -1,7 +1,6 @@
 package com.postuli.app.ui.offre_detail.ui_elements
 
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
@@ -32,6 +31,7 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
+import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -39,14 +39,20 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
+import com.postuli.app.common.Constants
 import com.postuli.app.domain.models.OffreDetail
+import com.postuli.app.ui.BandeauHorsLigne
 import com.postuli.app.ui.EtatErreur
+import com.postuli.app.ui.LigneMiseAJour
 import com.postuli.app.ui.offre_detail.state_holder.OffreDetailViewModel
 import com.postuli.app.ui.offre_list.ui_elements.BadgeEcheance
 import com.postuli.app.ui.offre_list.ui_elements.BadgeStatut
 import com.postuli.app.ui.offre_list.ui_elements.enFrancais
 
-/** Détail d'une offre (BF10), comme CoinDetailScreen dans Crypto, avec le loader et l'erreur hors du ?.let. */
+/**
+ * Détail d'une offre (BF10), comme CoinDetailScreen dans Crypto, avec le loader et l'erreur hors du ?.let.
+ * Lu dans le cache Room : un détail déjà ouvert reste consultable hors ligne.
+ */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun OffreDetailScreen(
@@ -64,21 +70,47 @@ fun OffreDetailScreen(
                 }
             }
         )
-        Box(modifier = Modifier.fillMaxSize()) {
+        state.offreDetail?.let { offreDetail ->
+            if (state.error.isNotBlank()) {
+                BandeauHorsLigne(
+                    misAJourLe = offreDetail.misAJourLe,
+                    onReessayer = viewModel::rafraichir,
+                    modifier = Modifier.padding(start = 16.dp, end = 16.dp, bottom = 8.dp)
+                )
+            } else {
+                LigneMiseAJour(
+                    misAJourLe = offreDetail.misAJourLe,
+                    modifier = Modifier.padding(start = 20.dp, end = 16.dp, bottom = 8.dp)
+                )
+            }
+        }
+        PullToRefreshBox(
+            isRefreshing = state.isLoading && state.offreDetail != null,
+            onRefresh = viewModel::rafraichir,
+            modifier = Modifier.fillMaxSize()
+        ) {
             state.offreDetail?.let { offreDetail ->
                 ContenuDetail(offreDetail)
             }
-            // Correction par rapport à CoinDetailScreen : ces deux blocs sont EN DEHORS du ?.let,
-            // sinon ils ne s'affichent jamais (offreDetail est null pendant le chargement et en cas d'erreur).
-            if (state.error.isNotBlank()) {
-                EtatErreur(
-                    message = state.error,
-                    onReessayer = viewModel::reessayer,
-                    modifier = Modifier.align(Alignment.Center)
-                )
-            }
-            if (state.isLoading) {
-                CircularProgressIndicator(modifier = Modifier.align(Alignment.Center))
+            // Correction par rapport à CoinDetailScreen : ces blocs sont EN DEHORS du ?.let,
+            // sinon ils ne s'affichent jamais (offreDetail est null tant que le détail n'est pas en cache).
+            if (state.offreDetail == null) {
+                when {
+                    !state.cacheLu || state.isLoading -> {
+                        CircularProgressIndicator(modifier = Modifier.align(Alignment.Center))
+                    }
+                    state.error.isNotBlank() -> {
+                        EtatErreur(
+                            message = if (state.error == Constants.MESSAGE_SERVEUR_INJOIGNABLE) {
+                                "Le détail de cette offre n'a pas encore été téléchargé sur le téléphone. ${state.error}"
+                            } else {
+                                state.error
+                            },
+                            onReessayer = viewModel::rafraichir,
+                            modifier = Modifier.align(Alignment.Center)
+                        )
+                    }
+                }
             }
         }
     }

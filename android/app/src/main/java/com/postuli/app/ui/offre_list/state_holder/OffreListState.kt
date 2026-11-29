@@ -2,14 +2,21 @@ package com.postuli.app.ui.offre_list.state_holder
 
 import com.postuli.app.domain.models.FiltresOffres
 import com.postuli.app.domain.models.Offre
+import java.time.Instant
 
-/** Tout ce que la liste des offres affiche (comme CoinListState dans Crypto, plus les filtres). */
+/** Tout ce que la liste des offres affiche (comme CoinListState dans Crypto, plus les filtres et le cache). */
 data class OffreListState(
     val offres: List<Offre> = emptyList(),
+    /** Mise à jour depuis le serveur en cours (roue du tirage vers le bas, ou loader si le cache est vide). */
     val isLoading: Boolean = false,
+    /** Message de la dernière mise à jour ratée ; vide si elle a réussi. */
     val error: String = "",
     val filtres: FiltresOffres = FiltresOffres(),
-    /** Choix proposés dans les menus Domaine et Ville : valeurs vues dans les offres déjà reçues. */
+    /** Choix proposés dans les menus Domaine et Ville : valeurs présentes dans tout le cache. */
     val domainesDisponibles: List<String> = emptyList(),
-    val villesDisponibles: List<String> = emptyList()
+    val villesDisponibles: List<String> = emptyList(),
+    /** Dernière mise à jour réussie du cache ; null = rien n'a encore été téléchargé. */
+    val misAJourLe: Instant? = null,
+    /** Vrai dès que Room a répondu une première fois (évite d'afficher « aucune offre » avant la lecture). */
+    val cacheLu: Boolean = false
 )
