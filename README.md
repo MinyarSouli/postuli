@@ -109,6 +109,8 @@ cd backend
 - Avec le profil `dev` (par défaut), un jeu de données **fictif** est chargé au premier démarrage : établissements,
   offres, appels du faux site et correspondances de ses formulaires.
 - Le surveillant visite les sites toutes les 15 minutes ; une publication sur `/demo/admin` est lue tout de suite.
+- Au démarrage, le serveur s'annonce sur le réseau local (mDNS, service `_postuli._tcp`) ; le journal affiche
+  « Serveur annoncé sur 192.168.x.x:8080 ». `GET /api/ping` (sans jeton) répond `{"app":"postuli"}`.
 - L'envoi automatique au site de démonstration se fait par simples requêtes HTTP (Jsoup) : aucun navigateur à installer.
 
 Tests (base H2 en mémoire, sans PostgreSQL) : `.\mvnw.cmd test`.
@@ -116,9 +118,11 @@ Tests (base H2 en mémoire, sans PostgreSQL) : `.\mvnw.cmd test`.
 ### Lancer l'application Android
 
 1. Ouvrir le dossier `android/` dans Android Studio et laisser Gradle se synchroniser.
-2. Mettre l'adresse IP Wi-Fi du PC (obtenue avec `ipconfig`) à deux endroits :
-   - dans `app/src/main/java/com/postuli/app/common/Constants.kt` (`BASE_URL`) ;
-   - dans `app/src/debug/res/xml/network_security_config.xml` (HTTP autorisé seulement vers le PC, et seulement en debug).
+2. Rien à configurer pour l'adresse du PC : en debug, l'application la trouve toute seule (annonce mDNS du
+   backend, puis recherche sur le Wi-Fi ou le partage de connexion du téléphone) et la retient. En secours, écran
+   de connexion → **Paramètres serveur** : saisir l'adresse, ou `127.0.0.1:8080` avec un câble USB après
+   `adb reverse tcp:8080 tcp:8080`. La version release n'utilise que `BASE_URL` (`common/Constants.kt`) et
+   n'autorise pas le HTTP en clair.
 3. Ouvrir le port 8080 dans le pare-feu Windows (profil réseau « Privé ») :
    ```powershell
    New-NetFirewallRule -DisplayName "Postuli 8080" -Direction Inbound -Protocol TCP -LocalPort 8080 -Action Allow -Profile Private

@@ -38,6 +38,7 @@ import com.postuli.app.ui.dossier.ui_elements.ParcoursScreen
 import com.postuli.app.ui.dossier.ui_elements.PreferencesScreen
 import com.postuli.app.ui.offre_detail.ui_elements.OffreDetailScreen
 import com.postuli.app.ui.offre_list.ui_elements.OffreListScreen
+import com.postuli.app.ui.parametres_serveur.ui_elements.ParametresServeurScreen
 import com.postuli.app.ui.profil.ui_elements.ProfilScreen
 import com.postuli.app.ui.splash.ui_elements.SplashScreen
 import com.postuli.app.ui.theme.PostuliTheme
@@ -132,8 +133,17 @@ class MainActivity : ComponentActivity() {
                                     navController.navigate(Screen.InscriptionScreen.route) {
                                         launchSingleTop = true
                                     }
+                                },
+                                onParametresServeur = {
+                                    navController.navigate(Screen.ParametresServeurScreen.route) {
+                                        launchSingleTop = true
+                                    }
                                 }
                             )
+                        }
+                        // Correctif 04 (debug) : adresse du serveur, recherche et saisie à la main
+                        composable(route = Screen.ParametresServeurScreen.route) {
+                            ParametresServeurScreen(onRetour = { navController.popBackStack() })
                         }
                         composable(route = Screen.InscriptionScreen.route) {
                             InscriptionScreen(
@@ -216,7 +226,8 @@ class MainActivity : ComponentActivity() {
         val ROUTES_PUBLIQUES = setOf(
             Screen.SplashScreen.route,
             Screen.ConnexionScreen.route,
-            Screen.InscriptionScreen.route
+            Screen.InscriptionScreen.route,
+            Screen.ParametresServeurScreen.route
         )
     }
 }

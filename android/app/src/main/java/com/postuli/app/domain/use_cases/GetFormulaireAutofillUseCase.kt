@@ -8,6 +8,7 @@ import com.postuli.app.data.data_sources.remote.dto.toFormulaire
 import com.postuli.app.data.repositories.AuthRepository
 import com.postuli.app.data.repositories.AutofillRepository
 import com.postuli.app.data.repositories.DossierRepository
+import com.postuli.app.data.repositories.ServeurRepository
 import com.postuli.app.domain.models.FormulairePret
 import com.postuli.app.domain.models.adresseJoignable
 import com.postuli.app.domain.models.valeursPourFormulaire
@@ -26,13 +27,15 @@ import javax.inject.Inject
 class GetFormulaireAutofillUseCase @Inject constructor(
     private val autofillRepository: AutofillRepository,
     private val dossierRepository: DossierRepository,
-    private val authRepository: AuthRepository
+    private val authRepository: AuthRepository,
+    private val serveurRepository: ServeurRepository
 ) {
     operator fun invoke(offreId: Long): Flow<Resource<FormulairePret>> = flow {
         emit(Resource.Loading())
         try {
             val formulaire = autofillRepository.getFormulaire(offreId).toFormulaire().let {
-                it.copy(url = adresseJoignable(it.url, Constants.BASE_URL))
+                // « localhost » du serveur → adresse du PC que le téléphone utilise en ce moment (correctif 04)
+                it.copy(url = adresseJoignable(it.url, serveurRepository.observerAdresse().first().urlApi))
             }
             val dossier = dossierRepository.getDossier().first()?.toDossier()
             val etudiant = authRepository.getEtudiantConnecte().first()

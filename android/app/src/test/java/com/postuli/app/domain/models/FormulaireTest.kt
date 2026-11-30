@@ -35,9 +35,9 @@ class FormulaireTest {
 
     @Test
     fun `adresse - localhost remplace par l'adresse du PC, autre site inchange`() {
-        val base = "http://192.168.1.37:8080/api/v1/"
+        val base = "http://192.168.1.111:8080/api/v1/"
         assertEquals(
-            "http://192.168.1.37:8080/demo/iset-a/candidature?appel=4",
+            "http://192.168.1.111:8080/demo/iset-a/candidature?appel=4",
             adresseJoignable("http://localhost:8080/demo/iset-a/candidature?appel=4", base)
         )
         assertEquals(

@@ -50,6 +50,9 @@ postuli:
     rappels-serveur: false
     rappels:
       cron: "0 0 8 * * *"
+  mdns:
+    # Annonce « _postuli._tcp » sur le réseau local au démarrage (correctif 04) ; un échec n'empêche pas de démarrer
+    active: true
   demo:
     # Faux site (phases 14 et 17) : adresse de base utilisée par le jeu de données, et hôtes où l'envoi automatique
     # est permis (JAMAIS un vrai établissement : seulement ces hôtes ET un chemin /demo/...)

@@ -9,10 +9,13 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.systemBarsPadding
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.Dns
 import androidx.compose.material.icons.outlined.Email
+import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -26,6 +29,7 @@ import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
+import com.postuli.app.BuildConfig
 import com.postuli.app.ui.BandeauErreur
 import com.postuli.app.ui.BoutonPrincipal
 import com.postuli.app.ui.ChampTexte
@@ -36,6 +40,7 @@ import com.postuli.app.ui.auth.state_holder.ConnexionViewModel
 fun ConnexionScreen(
     onConnecte: () -> Unit,
     onCreerCompte: () -> Unit,
+    onParametresServeur: () -> Unit,
     viewModel: ConnexionViewModel = hiltViewModel()
 ) {
     val state = viewModel.state.value
@@ -88,7 +93,8 @@ fun ConnexionScreen(
 
         if (state.error.isNotBlank()) {
             Spacer(modifier = Modifier.height(12.dp))
-            BandeauErreur(message = state.error)
+            // Serveur retrouvé (correctif 04) : la connexion est relancée avec les mêmes identifiants
+            BandeauErreur(message = state.error, onServeurTrouve = viewModel::seConnecter)
         }
 
         Spacer(modifier = Modifier.height(24.dp))
@@ -109,6 +115,14 @@ fun ConnexionScreen(
             )
             TextButton(onClick = onCreerCompte, enabled = !state.isLoading) {
                 Text("Créer un compte")
+            }
+        }
+        // Secours (correctif 04, debug) : voir ou saisir l'adresse du serveur
+        if (BuildConfig.DEBUG) {
+            TextButton(onClick = onParametresServeur, enabled = !state.isLoading) {
+                Icon(Icons.Outlined.Dns, contentDescription = null)
+                Spacer(modifier = Modifier.width(8.dp))
+                Text("Paramètres serveur")
             }
         }
     }

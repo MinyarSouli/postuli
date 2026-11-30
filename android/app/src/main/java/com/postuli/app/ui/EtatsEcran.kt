@@ -56,6 +56,11 @@ fun EtatErreur(
             Spacer(modifier = Modifier.width(8.dp))
             Text("Réessayer")
         }
+        // Correctif 04 : le PC a peut-être changé d'adresse ; une fois trouvé, on réessaie tout seul
+        if (estServeurInjoignable(message)) {
+            Spacer(modifier = Modifier.height(8.dp))
+            BoutonRechercherServeur(onTrouve = onReessayer)
+        }
     }
 }
 

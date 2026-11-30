@@ -45,7 +45,7 @@ fun valeursPourFormulaire(formulaire: FormulaireAutofill, dossier: Dossier, etud
 
 /**
  * Le serveur donne les adresses du faux site avec « localhost » (vu depuis le PC). Sur le téléphone, localhost est
- * le téléphone lui-même : on met à la place l'hôte et le port de l'API (Constants.BASE_URL), seulement dans ce cas.
+ * le téléphone lui-même : on met à la place l'hôte et le port de l'API utilisés en ce moment, seulement dans ce cas.
  */
 fun adresseJoignable(url: String, baseUrl: String): String {
     val adresse = runCatching { URI(url) }.getOrNull() ?: return url

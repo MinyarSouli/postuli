@@ -2,12 +2,12 @@ package com.postuli.app.common
 
 object Constants {
     /**
-     * Adresse de l'API, vue depuis le téléphone.
-     * - Vrai téléphone sur le même Wi-Fi : http://<IP Wi-Fi du PC>:8080/api/v1/ (ipconfig → « Carte réseau sans fil Wi-Fi »).
-     * - Émulateur : http://10.0.2.2:8080/api/v1/ (10.0.2.2 = le PC vu depuis l'émulateur).
-     * Si l'IP du PC change, la modifier ici ET dans app/src/debug/res/xml/network_security_config.xml.
+     * Adresse de l'API. Retrofit est créé avec elle, mais en debug HoteInterceptor la remplace par l'adresse du PC
+     * trouvée automatiquement (mDNS, balayage du réseau) ou saisie dans Paramètres serveur (correctif 04) : elle
+     * ne sert plus que de première adresse essayée. Plus besoin de la changer quand l'IP du PC change.
+     * En release, elle est utilisée telle quelle.
      */
-    const val BASE_URL = "http://192.168.1.37:8080/api/v1/"
+    const val BASE_URL = "http://192.168.1.111:8080/api/v1/"
 
     /** Nom du paramètre de navigation qui porte l'identifiant d'une offre (écran de détail, phase 9). */
     const val PARAM_OFFRE_ID = "offreId"

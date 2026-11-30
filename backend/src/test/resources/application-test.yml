@@ -22,3 +22,6 @@ postuli:
   surveillance:
     # Pas de tâche planifiée pendant les tests : les scans sont lancés à la main, sur des pages enregistrées
     active: false
+  mdns:
+    # Pas d'annonce sur le réseau local pendant les tests
+    active: false

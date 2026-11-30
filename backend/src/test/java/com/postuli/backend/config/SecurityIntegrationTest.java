@@ -60,6 +60,13 @@ class SecurityIntegrationTest {
 	}
 
 	@Test
+	void ping_sansJeton_reponseQuiIdentifieLeServeur() throws Exception {
+		mockMvc.perform(get("/api/ping"))
+				.andExpect(status().isOk())
+				.andExpect(jsonPath("$.app").value("postuli"));
+	}
+
+	@Test
 	void routeProtegee_sansJetonOuJetonFaux_renvoie401AuFormatCommun() throws Exception {
 		mockMvc.perform(get("/api/v1/offres"))
 				.andExpect(status().isUnauthorized())

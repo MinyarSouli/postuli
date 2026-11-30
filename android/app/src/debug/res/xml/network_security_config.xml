@@ -1,14 +1,11 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!--
-    Version de développement (debug) : HTTP en clair autorisé UNIQUEMENT vers le backend lancé sur le PC.
-    Si l'adresse IP Wi-Fi du PC change, la modifier ici ET dans common/Constants.kt (BASE_URL).
+    Version de développement (debug) : HTTP en clair autorisé, pour joindre le backend lancé sur le PC quelle que soit
+    son adresse sur le réseau local (correctif 04 : l'app la trouve toute seule ; Wi-Fi, partage de connexion,
+    câble USB avec 127.0.0.1, émulateur avec 10.0.2.2). Ce fichier ne permet pas de lister des plages d'adresses
+    (192.168.*...) : le HTTP est donc permis partout, mais SEULEMENT dans la version debug.
+    La version release (src/main/res/xml/network_security_config.xml) interdit toujours le HTTP en clair.
 -->
 <network-security-config>
-    <base-config cleartextTrafficPermitted="false" />
-    <domain-config cleartextTrafficPermitted="true">
-        <!-- Le PC sur le Wi-Fi (vrai téléphone) -->
-        <domain includeSubdomains="false">192.168.1.37</domain>
-        <!-- Le PC vu depuis l'émulateur Android -->
-        <domain includeSubdomains="false">10.0.2.2</domain>
-    </domain-config>
+    <base-config cleartextTrafficPermitted="true" />
 </network-security-config>

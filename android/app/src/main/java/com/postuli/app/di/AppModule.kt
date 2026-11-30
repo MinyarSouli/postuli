@@ -10,6 +10,7 @@ import androidx.work.WorkManager
 import com.postuli.app.BuildConfig
 import com.postuli.app.common.Constants
 import com.postuli.app.data.data_sources.local.PostuliLocalDB
+import com.postuli.app.data.data_sources.local.AdresseServeurStore
 import com.postuli.app.data.data_sources.local.OffresConnuesStore
 import com.postuli.app.data.data_sources.local.RappelsStore
 import com.postuli.app.data.data_sources.local.StockageDocuments
@@ -22,6 +23,10 @@ import com.postuli.app.data.data_sources.notification.NotificationsLocales
 import com.postuli.app.data.data_sources.notification.ServiceFcm
 import com.postuli.app.data.data_sources.ocr.MlKitTextRecognizer
 import com.postuli.app.data.data_sources.remote.AuthInterceptor
+import com.postuli.app.data.data_sources.remote.DecouverteNsd
+import com.postuli.app.data.data_sources.remote.HoteInterceptor
+import com.postuli.app.data.data_sources.remote.InterfacesSysteme
+import com.postuli.app.data.data_sources.remote.SondeHttp
 import com.postuli.app.data.data_sources.remote.EtatReseau
 import com.postuli.app.data.data_sources.remote.PostuliApi
 import com.postuli.app.data.repositories.AuthRepository
@@ -40,7 +45,10 @@ import com.postuli.app.data.repositories.OffreRepository
 import com.postuli.app.data.repositories.OffreRepositoryImpl
 import com.postuli.app.data.repositories.ReseauRepository
 import com.postuli.app.data.repositories.ReseauRepositoryImpl
+import com.postuli.app.data.repositories.ServeurRepository
+import com.postuli.app.data.repositories.ServeurRepositoryImpl
 import com.postuli.app.data.sync.SynchronisationCandidatures
+import com.postuli.app.domain.models.AdresseServeur
 import dagger.Module
 import dagger.Provides
 import dagger.hilt.InstallIn
@@ -50,6 +58,7 @@ import okhttp3.OkHttpClient
 import okhttp3.logging.HttpLoggingInterceptor
 import retrofit2.Retrofit
 import retrofit2.converter.gson.GsonConverterFactory
+import java.util.concurrent.TimeUnit
 import javax.inject.Singleton
 
 /** Recettes de fabrication des objets partagés de l'app (comme AppModule dans Crypto). */
@@ -71,14 +80,50 @@ object AppModule {
         return TokenStore(dataStore)
     }
 
+    /**
+     * Dernière adresse du serveur (correctif 04), dans un DataStore à part (« serveur ») : la déconnexion efface le
+     * DataStore de la session, pas celui-ci.
+     */
     @Provides
     @Singleton
-    fun provideOkHttpClient(tokenStore: TokenStore): OkHttpClient {
+    fun provideAdresseServeurStore(@ApplicationContext context: Context): AdresseServeurStore {
+        val dataStore = PreferenceDataStoreFactory.create(produceFile = { context.preferencesDataStoreFile("serveur") })
+        val parDefaut = requireNotNull(AdresseServeur.depuisUrl(Constants.BASE_URL)) { "Constants.BASE_URL invalide" }
+        return AdresseServeurStore(dataStore, parDefaut)
+    }
+
+    /** Recherche du serveur, active seulement en debug ; sonde avec un client OkHttp à part, aux délais courts. */
+    @Provides
+    @Singleton
+    fun provideServeurRepository(@ApplicationContext context: Context, store: AdresseServeurStore): ServeurRepository {
+        val clientSonde = OkHttpClient.Builder()
+            .connectTimeout(400, TimeUnit.MILLISECONDS)
+            .readTimeout(800, TimeUnit.MILLISECONDS)
+            .callTimeout(1500, TimeUnit.MILLISECONDS)
+            .build()
+        return ServeurRepositoryImpl(
+            store = store,
+            sonde = SondeHttp(clientSonde),
+            mdns = DecouverteNsd(context),
+            interfaces = InterfacesSysteme(),
+            actif = BuildConfig.DEBUG
+        )
+    }
+
+    @Provides
+    @Singleton
+    fun provideOkHttpClient(
+        tokenStore: TokenStore,
+        adresseServeur: AdresseServeurStore,
+        serveurRepository: ServeurRepository
+    ): OkHttpClient {
         // BASIC : méthode, URL, code et durée seulement (ni mot de passe ni jeton dans Logcat)
         val journal = HttpLoggingInterceptor().apply {
             level = if (BuildConfig.DEBUG) HttpLoggingInterceptor.Level.BASIC else HttpLoggingInterceptor.Level.NONE
         }
         return OkHttpClient.Builder()
+            // En premier : choisit l'adresse du serveur, et la recherche si le serveur ne répond pas (debug)
+            .addInterceptor(HoteInterceptor(adresseServeur, BuildConfig.DEBUG) { serveurRepository.rechercher(forcer = false) })
             .addInterceptor(AuthInterceptor(tokenStore))
             .addInterceptor(journal)
             .build()

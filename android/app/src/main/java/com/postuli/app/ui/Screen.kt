@@ -15,4 +15,5 @@ sealed class Screen(val route: String) {
     data object CandidatureListScreen : Screen("candidature_list_screen")
     data object ProfilScreen : Screen("profil_screen")
     data object AutofillScreen : Screen("autofill_screen")
+    data object ParametresServeurScreen : Screen("parametres_serveur_screen")
 }

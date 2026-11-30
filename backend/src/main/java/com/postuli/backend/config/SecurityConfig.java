@@ -33,7 +33,7 @@ public class SecurityConfig {
 				.formLogin(AbstractHttpConfigurer::disable)
 				.sessionManagement(session -> session.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
 				.authorizeHttpRequests(acces -> acces
-						.requestMatchers("/api/v1/auth/**", "/api/v1/health", "/demo/**", "/error").permitAll()
+						.requestMatchers("/api/v1/auth/**", "/api/v1/health", "/api/ping", "/demo/**", "/error").permitAll()
 						.requestMatchers("/api/v1/admin/**").hasRole("ADMIN")
 						.anyRequest().authenticated())
 				// 401 et 403 passent par le GlobalExceptionHandler : même format JSON que les autres erreurs.
