@@ -15,30 +15,28 @@ import androidx.work.workDataOf
 import com.postuli.app.data.data_sources.local.RappelsStore
 import com.postuli.app.data.data_sources.local.TokenStore
 import com.postuli.app.data.data_sources.local.dao.CandidatureDao
-import com.postuli.app.data.data_sources.local.dao.DossierDao
-import com.postuli.app.data.data_sources.local.dao.OffreDao
 import com.postuli.app.data.data_sources.local.entities.toCandidature
-import com.postuli.app.data.data_sources.local.entities.toDossier
-import com.postuli.app.data.data_sources.local.entities.toOffre
 import com.postuli.app.data.data_sources.notification.NotificationsLocales
 import com.postuli.app.data.repositories.CandidatureRepository
 import com.postuli.app.data.repositories.DossierRepository
 import com.postuli.app.data.repositories.OffreRepository
-import com.postuli.app.domain.models.correspondAuxPreferences
-import com.postuli.app.domain.models.peutPostuler
 import com.postuli.app.domain.models.rappelsDus
+import com.postuli.app.domain.use_cases.VerifierNouvellesOffresUseCase
 import dagger.assisted.Assisted
 import dagger.assisted.AssistedInject
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.last
 import retrofit2.HttpException
 import java.io.IOException
 import java.util.concurrent.TimeUnit
 
 /**
  * Vérification périodique (toutes les 15 minutes, le minimum permis par Android), qui fait le travail des
- * notifications SANS FCM (phase 16) :
- * 1. nouvelles offres : relit la liste sur le serveur (même si le cache a moins de 6 h) ; celles qui apparaissent
- *    et correspondent aux préférences (BF22, même règle que le serveur) font l'objet d'une notification ;
+ * notifications SANS FCM quand l'app est fermée (phase 16) ; l'app ouverte vérifie en plus toutes les 30 secondes
+ * (correctif 03, MainViewModel) avec le même use case :
+ * 1. nouvelles offres (VerifierNouvellesOffresUseCase) : relit la liste sur le serveur (même si le cache a moins
+ *    de 6 h) ; les offres jamais signalées, ouvertes, conformes aux préférences et pas « Non éligible » selon le juge
+ *    font l'objet d'une notification ;
  * 2. candidatures : relit les statuts (un envoi confirmé est notifié par SynchronisationCandidatures, BF23) ;
  * 3. rappels J − 3 et J − 1 des candidatures à envoyer (BF23) : calculés sur le téléphone, donc même hors ligne,
  *    chacun montré une seule fois (RappelsStore).
@@ -57,8 +55,7 @@ class VerificationWorker @AssistedInject constructor(
     private val offreRepository: OffreRepository,
     private val candidatureRepository: CandidatureRepository,
     private val dossierRepository: DossierRepository,
-    private val offreDao: OffreDao,
-    private val dossierDao: DossierDao,
+    private val verifierNouvellesOffres: VerifierNouvellesOffresUseCase,
     private val candidatureDao: CandidatureDao,
     private val rappelsStore: RappelsStore,
     private val notifications: NotificationsLocales
@@ -70,28 +67,18 @@ class VerificationWorker @AssistedInject constructor(
         // Le dossier d'abord : le juge et les préférences des notifications en ont besoin ; s'il attend un envoi,
         // rafraichirDossier relance SyncWorker sans écraser la version de l'étudiante
         horsLigneToleree { dossierRepository.rafraichirDossier(forcer = false) }
-        signalerNouvellesOffres {
-            // Passage immédiat : règle des 6 h (pas d'appel si le cache est récent, sauf détails manquants) ;
-            // passage périodique : la liste est toujours relue pour voir les nouvelles offres
-            if (immediat) offreRepository.rafraichirOffres(forcer = false) else offreRepository.verifierNouvellesOffres()
+        if (immediat) {
+            // Passage immédiat : remplit le cache en respectant la règle des 6 h (sauf détails manquants) ;
+            // les nouvelles offres seront signalées par la vérification suivante (30 s si l'app est ouverte)
+            horsLigneToleree { offreRepository.rafraichirOffres(forcer = false) }
+        } else {
+            // Passage périodique : la liste est toujours relue ; une erreur réseau donne Resource.Error, sans planter
+            verifierNouvellesOffres().last()
         }
         // rafraichirCandidatures relance aussi SyncWorker si des candidatures attendent leur envoi
         horsLigneToleree { candidatureRepository.rafraichirCandidatures(forcer = !immediat) }
         signalerDatesLimites()
         return Result.success()
-    }
-
-    private suspend fun signalerNouvellesOffres(miseAJour: suspend () -> Unit) {
-        val avant = offreDao.trouverOffres().map { it.id }.toSet()
-        if (!horsLigneToleree(miseAJour)) return
-        // Premier téléchargement : tout serait « nouveau », on ne notifie pas toute la liste
-        if (avant.isEmpty()) return
-        val dossier = dossierDao.trouverDossier()?.toDossier() ?: return
-        val nouvelles = offreDao.trouverOffres()
-            .filter { it.id !in avant }
-            .map { it.toOffre() }
-            .filter { it.peutPostuler() && correspondAuxPreferences(it, dossier) }
-        notifications.nouvellesOffres(nouvelles)
     }
 
     private suspend fun signalerDatesLimites() {

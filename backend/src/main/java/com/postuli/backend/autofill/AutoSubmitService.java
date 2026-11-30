@@ -13,6 +13,7 @@ import com.postuli.backend.dossier.DossierRepository;
 import com.postuli.backend.notification.EnvoiConfirmeEvent;
 import java.time.Instant;
 import java.util.Map;
+import java.util.Optional;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.context.ApplicationEventPublisher;
@@ -23,6 +24,10 @@ import org.springframework.transaction.annotation.Transactional;
  * Envoi automatique d'une candidature (BF25), UNIQUEMENT sur le faux site : le serveur remplit le formulaire de
  * l'établissement avec le dossier enregistré, l'envoie, lit le numéro de dossier, puis pose ENVOYEE_CONFIRMEE
  * (statut que seul le serveur peut poser, section 10) et prévient l'étudiante (EnvoiConfirmeEvent, BF23).
+ * Deux entrées :
+ * - envoyer() : POST /candidatures/{id}/envoi-automatique (nouvel essai depuis l'app), erreurs en 404 / 422 / 502 ;
+ * - envoyerSiFauxSite() : appelé par CandidatureService juste après « Postuler » (correctif 03) ; il ne lance
+ *   jamais d'exception, pour ne pas annuler la création de la candidature si l'envoi échoue.
  */
 @Slf4j
 @Service
@@ -55,6 +60,34 @@ public class AutoSubmitService {
 		}
 		Dossier dossier = dossierRepository.findByEtudiantId(etudiantId)
 				.orElseThrow(() -> new RegleMetierException("Enregistre ton dossier avant l'envoi automatique."));
+		return candidatureMapper.toDto(remplirEtConfirmer(candidature, formulaire, dossier));
+	}
+
+	/**
+	 * Envoie [candidature] (déjà enregistrée, A_ENVOYER) si son offre vient du faux site ; renvoie vrai si l'envoi
+	 * est confirmé. Vrai site, formulaire inconnu, dossier absent ou envoi refusé : faux, et la candidature reste
+	 * A_ENVOYER. Sans @Transactional : elle rejoint la transaction de l'appelant sans pouvoir la marquer en échec.
+	 */
+	public boolean envoyerSiFauxSite(Candidature candidature) {
+		try {
+			Optional<MappingDto> formulaire = autofillService.formulaireDe(candidature.getOffre());
+			if (formulaire.isEmpty() || !formulaire.get().envoiAutomatique()) {
+				return false;
+			}
+			Optional<Dossier> dossier = dossierRepository.findByEtudiantId(candidature.getEtudiant().getId());
+			if (dossier.isEmpty()) {
+				return false;
+			}
+			remplirEtConfirmer(candidature, formulaire.get(), dossier.get());
+			return true;
+		} catch (RuntimeException e) {
+			log.warn("Envoi automatique de la candidature {} impossible, elle reste à envoyer : {}",
+					candidature.getId(), e.getMessage());
+			return false;
+		}
+	}
+
+	private Candidature remplirEtConfirmer(Candidature candidature, MappingDto formulaire, Dossier dossier) {
 		Map<String, String> valeurs = ValeursDossier.valeurs(
 				autofillService.correspondances(formulaire.siteId()), dossier, candidature.getEtudiant());
 
@@ -64,7 +97,7 @@ public class AutoSubmitService {
 		candidature.setDateEnvoi(Instant.now());
 		Candidature enregistree = candidatureRepository.saveAndFlush(candidature);
 		evenements.publishEvent(new EnvoiConfirmeEvent(enregistree.getId()));
-		log.info("Candidature {} envoyée automatiquement (dossier {} sur le faux site).", candidatureId, numero);
-		return candidatureMapper.toDto(enregistree);
+		log.info("Candidature {} envoyée automatiquement (dossier {} sur le faux site).", enregistree.getId(), numero);
+		return enregistree;
 	}
 }

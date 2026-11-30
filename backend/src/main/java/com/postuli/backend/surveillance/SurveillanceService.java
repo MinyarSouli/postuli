@@ -2,12 +2,19 @@ package com.postuli.backend.surveillance;
 
 import com.postuli.backend.common.RessourceIntrouvableException;
 import com.postuli.backend.common.SiteInjoignableException;
+import com.postuli.backend.demosite.AdressesFauxSite;
+import com.postuli.backend.demosite.SiteDemo;
+import com.postuli.backend.dossier.TypeDocument;
+import com.postuli.backend.notification.OffreOuverteEvent;
+import com.postuli.backend.offre.CibleCondition;
+import com.postuli.backend.offre.ConditionOffre;
 import com.postuli.backend.offre.Etablissement;
 import com.postuli.backend.offre.EtablissementRepository;
 import com.postuli.backend.offre.Offre;
 import com.postuli.backend.offre.OffreRepository;
 import com.postuli.backend.offre.SourceOffre;
 import com.postuli.backend.offre.StatutOffre;
+import com.postuli.backend.offre.TypeCondition;
 import com.postuli.backend.offre.TypeOffre;
 import com.postuli.backend.surveillance.dto.ScanResultDto;
 import com.postuli.backend.surveillance.dto.ScanResultDto.OffreDetecteeDto;
@@ -15,20 +22,29 @@ import com.postuli.backend.surveillance.dto.SiteSurveilleDto;
 import com.postuli.backend.surveillance.dto.SiteSurveilleRequestDto;
 import java.io.IOException;
 import java.time.Instant;
+import java.time.LocalDate;
 import java.util.ArrayList;
+import java.util.LinkedHashSet;
 import java.util.List;
+import java.util.Optional;
+import java.util.Set;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.jsoup.nodes.Document;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 /**
  * Le surveillant (BF20, BF21) : sites à surveiller, et scan d'une page.
  * Un scan compare l'empreinte de la page avec dernier_hash ; si elle a changé (ou au premier passage), chaque appel
- * qui contient un mot-clé et qui n'est pas déjà une offre de cet établissement devient une offre A_VALIDER, source
- * SURVEILLANT. L'administrateur la complète puis la valide (PUT /admin/offres/{id}) : elle n'est visible par les
- * étudiantes qu'une fois OUVERTE.
+ * qui contient un mot-clé et qui n'est pas déjà une offre de cet établissement devient une offre, source SURVEILLANT.
+ * Son statut (correctif 03) :
+ * - site du faux site « ISET Démo » : OUVERTE tout de suite, avec les conditions, pièces, formule et seuil lus ;
+ * - autre site : OUVERTE seulement si la page donne la date limite, le domaine et au moins une licence acceptée,
+ *   sinon A_VALIDER (l'administrateur complète puis valide avec PUT /admin/offres/{id}) ;
+ * - date limite déjà dépassée : toujours A_VALIDER (rien à publier).
+ * Une offre créée OUVERTE publie OffreOuverteEvent (notification des étudiantes concernées, BF22).
  */
 @Slf4j
 @Service
@@ -42,6 +58,8 @@ public class SurveillanceService {
 	private final EtablissementRepository etablissementRepository;
 	private final OffreRepository offreRepository;
 	private final ScraperService scraper;
+	private final AdressesFauxSite fauxSite;
+	private final ApplicationEventPublisher evenements;
 
 	@Transactional(readOnly = true)
 	public List<SiteSurveilleDto> listerSites() {
@@ -67,6 +85,16 @@ public class SurveillanceService {
 		return siteRepository.findByActifTrueOrderByIdAsc().stream().map(SiteSurveille::getId).toList();
 	}
 
+	/** Les sites actifs du faux site qui lisent la page des appels de [site] (ex. /demo/iset-b/...). */
+	@Transactional(readOnly = true)
+	public List<Long> idsSitesDemo(SiteDemo site) {
+		String chemin = "/demo/" + site.getSegment() + "/";
+		return siteRepository.findByActifTrueOrderByIdAsc().stream()
+				.filter(s -> fauxSite.estFauxSite(s.getUrl()) && s.getUrl().contains(chemin))
+				.map(SiteSurveille::getId)
+				.toList();
+	}
+
 	/** Visite la page du site maintenant (tâche planifiée, ou POST /admin/sites/{id}/scan pour la démo). */
 	@Transactional
 	public ScanResultDto scanner(Long siteId) {
@@ -90,35 +118,87 @@ public class SurveillanceService {
 		List<OffreDetecteeDto> creees = new ArrayList<>();
 		if (changement) {
 			Long etablissementId = site.getEtablissement().getId();
+			boolean demo = fauxSite.estFauxSite(site.getUrl());
 			for (AppelDetecte appel : scraper.detecter(page, site.getMotsCles())) {
 				if (offreRepository.existsByEtablissementIdAndTitreIgnoreCase(etablissementId, appel.titre())) {
 					continue;
 				}
-				Offre offre = offreRepository.save(versOffre(appel, site));
+				Offre offre = offreRepository.save(versOffre(appel, site, demo));
+				if (offre.getStatut() == StatutOffre.OUVERTE) {
+					evenements.publishEvent(new OffreOuverteEvent(offre.getId()));
+				}
 				creees.add(new OffreDetecteeDto(offre.getId(), offre.getTitre(), offre.getStatut().name()));
 			}
 			site.setDernierHash(empreinte);
-			log.info("Surveillant : {} a changé, {} offre(s) à valider créée(s).", site.getUrl(), creees.size());
+			log.info("Surveillant : {} a changé, {} offre(s) créée(s), dont {} publiée(s).", site.getUrl(), creees.size(),
+					creees.stream().filter(o -> StatutOffre.OUVERTE.name().equals(o.statut())).count());
 		}
 		siteRepository.save(site);
 		return new ScanResultDto(site.getId(), changement, creees);
 	}
 
 	/**
-	 * Offre A_VALIDER à partir de l'appel détecté. Le type est DEVINÉ à partir du texte (ingénieur, recherche,
-	 * sinon mastère professionnel) et le domaine peut être « à préciser » : l'administrateur complète avant de valider.
+	 * Offre à partir de l'appel détecté. Le type est DEVINÉ à partir du texte du type de formation (ingénieur,
+	 * recherche, sinon mastère professionnel) ; le domaine peut être « à préciser ». Conditions et pièces aux codes
+	 * inconnus sont ignorées plutôt qu'inventées.
 	 */
-	private static Offre versOffre(AppelDetecte appel, SiteSurveille site) {
+	private static Offre versOffre(AppelDetecte appel, SiteSurveille site, boolean demo) {
 		Offre offre = new Offre();
 		offre.setEtablissement(site.getEtablissement());
 		offre.setTitre(appel.titre());
-		offre.setType(devinerType(appel.texte()));
+		offre.setType(devinerType(appel.typeTexte() != null ? appel.typeTexte() : appel.texte()));
 		offre.setDomaine(appel.domaine() == null || appel.domaine().isBlank() ? DOMAINE_A_PRECISER : appel.domaine());
+		offre.setDateOuverture(appel.dateOuverture());
 		offre.setDateLimite(appel.dateLimite());
 		offre.setLienOfficiel(appel.lien() != null ? appel.lien() : site.getUrl());
-		offre.setStatut(StatutOffre.A_VALIDER);
+		for (AppelDetecte.ConditionLue lue : appel.conditions()) {
+			versCondition(lue).ifPresent(offre::addCondition);
+		}
+		Set<TypeDocument> pieces = new LinkedHashSet<>();
+		for (String code : appel.pieces()) {
+			code(TypeDocument.class, code).ifPresent(pieces::add);
+		}
+		pieces.forEach(offre::addPieceRequise);
+		offre.getFormuleScore().putAll(appel.formule());
+		offre.setSeuilAnneePrecedente(appel.seuil());
+		offre.setStatut(publiable(offre, demo) ? StatutOffre.OUVERTE : StatutOffre.A_VALIDER);
 		offre.setSource(SourceOffre.SURVEILLANT);
 		return offre;
+	}
+
+	/**
+	 * Publiable sans administrateur : jamais si la date limite est dépassée ; toujours pour le faux site ; sinon
+	 * seulement si les informations obligatoires ont été lues (date limite, domaine, au moins une licence acceptée).
+	 */
+	static boolean publiable(Offre offre, boolean demo) {
+		if (offre.getDateLimite() != null && offre.getDateLimite().isBefore(LocalDate.now())) {
+			return false;
+		}
+		if (demo) {
+			return true;
+		}
+		return offre.getDateLimite() != null
+				&& !DOMAINE_A_PRECISER.equals(offre.getDomaine())
+				&& offre.getConditions().stream().anyMatch(c -> c.getType() == TypeCondition.LICENCE_ACCEPTEE);
+	}
+
+	/** Condition lue → ConditionOffre ; vide si le type ou la cible est inconnu, ou si la cible ne va pas avec le type. */
+	private static Optional<ConditionOffre> versCondition(AppelDetecte.ConditionLue lue) {
+		Optional<TypeCondition> type = code(TypeCondition.class, lue.type());
+		Optional<CibleCondition> cible = lue.cible() == null ? Optional.empty() : code(CibleCondition.class, lue.cible());
+		if (type.isEmpty() || (type.get() == TypeCondition.MOYENNE_MIN) != cible.isPresent()) {
+			return Optional.empty();
+		}
+		return Optional.of(new ConditionOffre(type.get(), lue.valeur(), cible.orElse(null)));
+	}
+
+	/** Valeur d'énumération écrite sur la page (ex. « CIN »), ou vide si elle n'existe pas. */
+	private static <E extends Enum<E>> Optional<E> code(Class<E> type, String code) {
+		try {
+			return code == null ? Optional.empty() : Optional.of(Enum.valueOf(type, code.trim()));
+		} catch (IllegalArgumentException e) {
+			return Optional.empty();
+		}
 	}
 
 	static TypeOffre devinerType(String texte) {

@@ -24,12 +24,12 @@ Projet académique individuel réalisé par **Minyar Souli** (DSI, ISET Kélibia
 
 | Fonction | Détail |
 | --- | --- |
-| **Offres centralisées** | Liste filtrable (domaine, type, ville, ouvertes) et détail de chaque offre ; un **surveillant** visite les sites des établissements et propose les nouveaux appels à l'administrateur. |
+| **Offres centralisées** | Liste filtrable (domaine, type, ville, ouvertes) et détail de chaque offre ; un **surveillant** visite les sites des établissements : un appel complet est publié tout de suite, sinon il est proposé à l'administrateur. |
 | **Dossier unique** | Informations personnelles, parcours, pièces (PDF, photo), préférences ; indicateur de complétude ; moyennes pré-remplies en scannant le relevé de notes (lecture du texte sur le téléphone, vérifiée avant tout enregistrement). |
 | **Le juge** | Éligibilité (Éligible, Non éligible avec la raison, Pièces manquantes, À compléter), score selon la formule de l'offre, chances (seulement si le seuil de l'année précédente est connu), classement par score. Calculé sur le téléphone, donc aussi hors ligne. |
 | **Candidatures** | Postuler en un clic ou en groupe ; suivi des statuts (À envoyer, Envoyée confirmée ou déclarée, En étude, Acceptée, Refusée, Liste d'attente) ; avertissement avant la date limite. |
 | **Notifications** | Nouvelles offres conformes aux préférences, rappels J−3 et J−1, envoi confirmé (FCM, et notifications locales qui marchent sans réseau). |
-| **Remplissage** | Le formulaire officiel s'ouvre dans l'app, pré-rempli depuis le dossier ; l'étudiante vérifie et envoie. Envoi entièrement automatique **uniquement** sur le site de démonstration. |
+| **Remplissage** | Le formulaire officiel s'ouvre dans l'app, pré-rempli depuis le dossier ; l'étudiante vérifie et envoie. Sur le site de démonstration **uniquement**, « Postuler » envoie tout seul la candidature quand l'étudiante est éligible. |
 | **Hors ligne** | Tout est lu dans une base locale (Room) ; les modifications partent toutes seules au retour du réseau (WorkManager). |
 
 ## Technologies
@@ -37,7 +37,7 @@ Projet académique individuel réalisé par **Minyar Souli** (DSI, ISET Kélibia
 | Partie | Technologies |
 | --- | --- |
 | Application Android | Kotlin, Jetpack Compose, Material 3, Navigation Compose, Hilt, Retrofit + OkHttp, Room, DataStore, WorkManager, WebView, Firebase Cloud Messaging, ML Kit Text Recognition (sur l'appareil) |
-| Backend | Java 17, Spring Boot (Web, Data JPA, Security, Validation, Thymeleaf), JWT (jjwt), Jsoup, Playwright for Java, Firebase Admin SDK, Maven |
+| Backend | Java 17, Spring Boot (Web, Data JPA, Security, Validation, Thymeleaf), JWT (jjwt), Jsoup, Firebase Admin SDK, Maven |
 | Base de données | PostgreSQL 18 (H2 en mémoire pour les tests) |
 | Tests | JUnit, MockK (Android) ; JUnit 5, Spring Boot Test, MockMvc, H2 (backend) |
 
@@ -108,11 +108,8 @@ cd backend
 - Site de démonstration : `http://localhost:8080/demo`.
 - Avec le profil `dev` (par défaut), un jeu de données **fictif** est chargé au premier démarrage : établissements,
   offres, appels du faux site et correspondances de ses formulaires.
-- Le premier envoi automatique télécharge le navigateur Chromium de Playwright (environ 150 Mo). Pour le faire à
-  l'avance :
-  ```powershell
-  .\mvnw.cmd exec:java -e -D exec.mainClass=com.microsoft.playwright.CLI -D exec.args="install chromium"
-  ```
+- Le surveillant visite les sites toutes les 15 minutes ; une publication sur `/demo/admin` est lue tout de suite.
+- L'envoi automatique au site de démonstration se fait par simples requêtes HTTP (Jsoup) : aucun navigateur à installer.
 
 Tests (base H2 en mémoire, sans PostgreSQL) : `.\mvnw.cmd test`.
 
@@ -138,12 +135,18 @@ En ligne de commande :
 
 ## Démonstration
 
-1. Se connecter dans l'application ; le dossier est complet.
-2. Publier un nouvel appel sur `http://localhost:8080/demo/admin`.
-3. Le surveillant le détecte : `POST /api/v1/admin/sites/{id}/scan` pour ne pas attendre la tournée de 30 minutes.
-   L'administrateur valide ensuite l'offre (`PUT /api/v1/admin/offres/{id}`, statut `OUVERTE`).
-4. L'application affiche l'offre avec son éligibilité, son score et les chances.
-5. Postuler, puis **Remplir le formulaire** → **Envoi automatique** : le statut passe à « Envoyée · confirmée ».
+Aucune étape dans Postman :
+
+1. Se connecter dans l'application ; le dossier est complet, avec au moins une préférence (ex. domaine « informatique »).
+2. Publier un nouvel appel sur `http://localhost:8080/demo/admin`, avec ses conditions, ses pièces et sa formule
+   (valeurs fictives proposées par défaut).
+3. Le surveillant lit tout de suite la page des appels et publie l'offre (site de démonstration).
+4. Dans les 30 secondes (application ouverte), une notification « Nouvelle offre pour toi » arrive ; l'application
+   affiche l'offre avec son éligibilité, son score et les chances. Profil → **Vérifier maintenant** pour ne pas attendre.
+5. **Postuler avec mon dossier** : si le juge dit « Éligible », le serveur envoie lui-même le formulaire du faux site ;
+   le statut passe à « Envoyée · confirmée » et la candidature apparaît sur `/demo/admin`. Sinon la candidature reste
+   « À envoyer » et l'application explique pourquoi (pièce manquante, dossier incomplet ; « Postuler » est désactivé
+   pour une offre « Non éligible »).
 6. Mode avion : les données restent visibles. Une modification du dossier est envoyée au retour du réseau.
 
 ## Limites assumées

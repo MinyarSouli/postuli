@@ -12,9 +12,11 @@ import java.time.format.DateTimeParseException;
 import java.util.ArrayList;
 import java.util.Collection;
 import java.util.HexFormat;
+import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Locale;
+import java.util.Map;
 import java.util.Set;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
@@ -29,8 +31,9 @@ import org.springframework.stereotype.Service;
  * - lire() télécharge la page ;
  * - empreinte() résume son TEXTE en SHA-256 (un changement de mise en page seule ne compte pas) ;
  * - detecter() repère les appels qui contiennent un mot-clé (majuscules et accents ignorés).
- * Deux façons de lire une page : la structure du faux site (article.appel, phase 14), sinon une lecture
- * générique des titres, éléments de liste et liens.
+ * Deux façons de lire une page : la structure du faux site (article.appel, phase 14, avec les conditions, pièces,
+ * formule et seuil en attributs data-* depuis le correctif 03), sinon une lecture générique des titres, éléments
+ * de liste et liens (titre, lien et date limite seulement).
  */
 @Service
 public class ScraperService {
@@ -83,7 +86,10 @@ public class ScraperService {
 		return appels;
 	}
 
-	/** Pages qui suivent la structure du faux site : un article.appel par appel, avec des classes stables. */
+	/**
+	 * Pages qui suivent la structure du faux site : un article.appel par appel, avec des classes stables.
+	 * Les conditions, pièces, formule et seuil sont lus dans les attributs data-* (valeurs exactes).
+	 */
 	private List<AppelDetecte> lectureStructuree(Document page) {
 		List<AppelDetecte> appels = new ArrayList<>();
 		for (Element article : page.select("article.appel")) {
@@ -91,16 +97,74 @@ public class ScraperService {
 			if (titre == null) {
 				continue;
 			}
-			Element temps = article.selectFirst("time.appel-date-limite[datetime], time[datetime]");
+			Element limite = article.selectFirst("time.appel-date-limite[datetime]");
+			if (limite == null) {
+				limite = article.selectFirst("time[datetime]");
+			}
+			Element ouverture = article.selectFirst("time.appel-date-ouverture[datetime]");
 			Element domaine = article.selectFirst(".appel-domaine");
+			Element type = article.selectFirst(".appel-type");
+			Element seuil = article.selectFirst(".appel-seuil[data-valeur]");
 			appels.add(new AppelDetecte(
 					couper(titre.text()),
-					premierLien(article),
-					temps == null ? null : dateIso(temps.attr("datetime")),
+					lienPostuler(article),
+					limite == null ? null : dateIso(limite.attr("datetime")),
 					domaine == null ? null : domaine.text().trim(),
-					article.text()));
+					article.text(),
+					type == null ? null : type.text().trim(),
+					ouverture == null ? null : dateIso(ouverture.attr("datetime")),
+					conditions(article),
+					article.select(".appel-pieces [data-piece]").eachAttr("data-piece"),
+					formule(article),
+					seuil == null ? null : nombre(seuil.attr("data-valeur"))));
 		}
 		return appels;
+	}
+
+	private static List<AppelDetecte.ConditionLue> conditions(Element article) {
+		List<AppelDetecte.ConditionLue> conditions = new ArrayList<>();
+		for (Element condition : article.select(".appel-conditions [data-type]")) {
+			String valeur = condition.attr("data-valeur").trim();
+			if (valeur.isEmpty()) {
+				continue;
+			}
+			String cible = condition.attr("data-cible").trim();
+			conditions.add(new AppelDetecte.ConditionLue(condition.attr("data-type").trim(), valeur,
+					cible.isEmpty() ? null : cible));
+		}
+		return conditions;
+	}
+
+	/** Formule au format de formule_score ; vide si un coefficient manque ou n'est pas un nombre. */
+	private static Map<String, Object> formule(Element article) {
+		Element formule = article.selectFirst(".appel-formule");
+		if (formule == null) {
+			return Map.of();
+		}
+		Map<String, Object> resultat = new LinkedHashMap<>();
+		for (String[] cle : new String[][] {{"data-l1", "moy_l1"}, {"data-l2", "moy_l2"}, {"data-l3", "moy_l3"},
+				{"data-diviseur", "diviseur"}}) {
+			Double valeur = nombre(formule.attr(cle[0]));
+			if (valeur == null) {
+				return Map.of();
+			}
+			resultat.put(cle[1], valeur);
+		}
+		return resultat;
+	}
+
+	/** Le lien « Postuler » (a.bouton) de l'appel s'il existe, sinon son premier lien. */
+	private static String lienPostuler(Element article) {
+		Element bouton = article.selectFirst("a.bouton[href]");
+		return bouton != null && !bouton.absUrl("href").isEmpty() ? bouton.absUrl("href") : premierLien(article);
+	}
+
+	private static Double nombre(String texte) {
+		try {
+			return texte == null || texte.isBlank() ? null : Double.valueOf(texte.trim().replace(',', '.'));
+		} catch (NumberFormatException e) {
+			return null;
+		}
 	}
 
 	/** Pages quelconques : chaque titre, élément de liste ou lien de longueur raisonnable est un candidat. */
@@ -111,7 +175,7 @@ public class ScraperService {
 			if (texte.length() < TITRE_MIN || texte.length() > TITRE_MAX) {
 				continue;
 			}
-			appels.add(new AppelDetecte(couper(texte), premierLien(element), dateFr(texte), null, texte));
+			appels.add(AppelDetecte.simple(couper(texte), premierLien(element), dateFr(texte), null, texte));
 		}
 		return appels;
 	}

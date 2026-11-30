@@ -10,18 +10,23 @@ import com.postuli.app.domain.use_cases.GetCandidaturesUseCase
 import com.postuli.app.domain.use_cases.GetDossierUseCase
 import com.postuli.app.domain.use_cases.GetEtudiantConnecteUseCase
 import com.postuli.app.domain.use_cases.SeDeconnecterUseCase
+import com.postuli.app.domain.use_cases.VerifierNouvellesOffresUseCase
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.flow.launchIn
 import kotlinx.coroutines.flow.onEach
 import javax.inject.Inject
 
-/** Affiche l'étudiante connectée (lue sur le téléphone, donc aussi hors ligne) et gère la déconnexion. */
+/**
+ * Affiche l'étudiante connectée (lue sur le téléphone, donc aussi hors ligne) et gère la déconnexion.
+ * Correctif 03 : « Vérifier maintenant » lance tout de suite la vérification des nouvelles offres.
+ */
 @HiltViewModel
 class ProfilViewModel @Inject constructor(
     private val getEtudiantConnecteUseCase: GetEtudiantConnecteUseCase,
     private val seDeconnecterUseCase: SeDeconnecterUseCase,
     private val getDossierUseCase: GetDossierUseCase,
-    private val getCandidaturesUseCase: GetCandidaturesUseCase
+    private val getCandidaturesUseCase: GetCandidaturesUseCase,
+    private val verifierNouvellesOffresUseCase: VerifierNouvellesOffresUseCase
 ) : ViewModel() {
 
     private var dossierEnAttente = false
@@ -68,6 +73,27 @@ class ProfilViewModel @Inject constructor(
                         error = result.message ?: "Erreur inattendue"
                     )
                 }
+            }
+        }.launchIn(viewModelScope)
+    }
+
+    fun verifierMaintenant() {
+        if (_state.value.verificationEnCours) return
+        verifierNouvellesOffresUseCase().onEach { result ->
+            _state.value = when (result) {
+                is Resource.Loading -> _state.value.copy(verificationEnCours = true, messageVerification = "")
+                is Resource.Success -> _state.value.copy(
+                    verificationEnCours = false,
+                    messageVerification = when (val nombre = result.data ?: 0) {
+                        0 -> "Offres à jour : aucune nouvelle offre pour toi."
+                        1 -> "1 nouvelle offre pour toi : regarde la notification."
+                        else -> "$nombre nouvelles offres pour toi : regarde la notification."
+                    }
+                )
+                is Resource.Error -> _state.value.copy(
+                    verificationEnCours = false,
+                    messageVerification = result.message ?: "Vérification impossible."
+                )
             }
         }.launchIn(viewModelScope)
     }

@@ -21,10 +21,16 @@ data class OffreCandidatureDto(
     val dateLimite: String?
 )
 
-/** Corps de POST /candidatures, et d'un élément de POST /candidatures/batch. */
+/**
+ * Corps de POST /candidatures, et d'un élément de POST /candidatures/batch.
+ * eligibilite : verdict du juge de l'app (ELIGIBLE, PIECES_MANQUANTES, A_COMPLETER, NON_ELIGIBLE) ; le serveur
+ * n'envoie automatiquement au faux site que pour ELIGIBLE (correctif 03). Absent dans les envois mis en file
+ * d'attente avant le correctif : la candidature reste alors « À envoyer ».
+ */
 data class CandidatureRequestDto(
     val offreId: Long,
-    val scoreCalcule: Double?
+    val scoreCalcule: Double?,
+    val eligibilite: String? = null
 )
 
 data class BatchRequestDto(val candidatures: List<CandidatureRequestDto>)

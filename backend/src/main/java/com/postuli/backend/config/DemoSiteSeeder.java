@@ -22,8 +22,10 @@ import org.springframework.transaction.annotation.Transactional;
 /**
  * Données FICTIVES du faux site « ISET Démo », chargées avec le profil "dev" :
  * - phase 14 : deux appels pour ISET Démo A, un pour ISET Démo B (si aucun appel n'existe) ;
- * - phase 17 : les établissements « ISET Démo A / B (fictif) », leur site (A surveillé, B seulement pour son
- *   formulaire) et la correspondance des champs de leurs formulaires (si l'établissement n'existe pas encore).
+ * - phase 17 : les établissements « ISET Démo A / B (fictif) », leur site surveillé (page des appels + formulaire)
+ *   et la correspondance des champs de leurs formulaires (si l'établissement n'existe pas encore) ;
+ * - correctif 03 : ISET Démo B a maintenant sa page d'appels ; une base créée avant (site B inactif, pointé sur le
+ *   formulaire) est mise à niveau au démarrage.
  * Les adresses partent de postuli.demo.url-base (http://localhost:8080 par défaut) ; l'app remplace « localhost »
  * par l'adresse du PC qu'elle connaît.
  */
@@ -54,6 +56,7 @@ public class DemoSiteSeeder implements CommandLineRunner {
 	public void run(String... args) {
 		chargerAppels();
 		chargerFormulaires();
+		activerSiteB();
 	}
 
 	private void chargerAppels() {
@@ -79,11 +82,23 @@ public class DemoSiteSeeder implements CommandLineRunner {
 		Etablissement b = etablissementRepository.save(new Etablissement("ISET Démo B (fictif)", "Tunis", urlBase + "/demo"));
 
 		SiteSurveille siteA = site(a, urlBase + "/demo/iset-a/appels", urlBase + "/demo/iset-a/candidature", true);
-		// ISET Démo B n'a pas de page d'appels : son site ne sert qu'au formulaire (pas surveillé)
-		SiteSurveille siteB = site(b, urlBase + "/demo/iset-b/candidature", urlBase + "/demo/iset-b/candidature", false);
+		SiteSurveille siteB = site(b, urlBase + "/demo/iset-b/appels", urlBase + "/demo/iset-b/candidature", true);
 		correspondances(siteA, CHAMPS_ISET_A);
 		correspondances(siteB, CHAMPS_ISET_B);
 		log.info("Faux site ISET Démo : établissements, sites et correspondances des champs chargés.");
+	}
+
+	/** Base créée avant le correctif 03 : le site B surveillait son formulaire et était inactif. */
+	private void activerSiteB() {
+		String ancienneUrl = urlBase + "/demo/iset-b/candidature";
+		siteRepository.findAll().stream()
+				.filter(site -> ancienneUrl.equals(site.getUrl()))
+				.forEach(site -> {
+					site.setUrl(urlBase + "/demo/iset-b/appels");
+					site.setActif(true);
+					siteRepository.save(site);
+					log.info("Faux site ISET Démo : le site B surveille maintenant sa page d'appels.");
+				});
 	}
 
 	private SiteSurveille site(Etablissement etablissement, String url, String urlFormulaire, boolean actif) {

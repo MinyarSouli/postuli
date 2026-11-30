@@ -2,14 +2,23 @@ package com.postuli.backend.surveillance;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.assertj.core.api.Assertions.tuple;
 
 import com.postuli.backend.common.RessourceIntrouvableException;
+import com.postuli.backend.demosite.AdressesFauxSite;
+import com.postuli.backend.demosite.SiteDemo;
+import com.postuli.backend.dossier.TypeDocument;
+import com.postuli.backend.notification.OffreOuverteEvent;
+import com.postuli.backend.offre.CibleCondition;
+import com.postuli.backend.offre.ConditionOffre;
 import com.postuli.backend.offre.Etablissement;
 import com.postuli.backend.offre.EtablissementRepository;
 import com.postuli.backend.offre.Offre;
 import com.postuli.backend.offre.OffreRepository;
+import com.postuli.backend.offre.PieceRequise;
 import com.postuli.backend.offre.SourceOffre;
 import com.postuli.backend.offre.StatutOffre;
+import com.postuli.backend.offre.TypeCondition;
 import com.postuli.backend.offre.TypeOffre;
 import com.postuli.backend.surveillance.dto.ScanResultDto;
 import com.postuli.backend.surveillance.dto.SiteSurveilleDto;
@@ -22,17 +31,23 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.data.jpa.test.autoconfigure.DataJpaTest;
 import org.springframework.context.annotation.Import;
 import org.springframework.test.context.ActiveProfiles;
+import org.springframework.test.context.event.ApplicationEvents;
+import org.springframework.test.context.event.RecordApplicationEvents;
 
 /**
  * Le surveillant sur H2 avec des pages enregistrées (FICTIVES) : premier passage, page inchangée, nouvel appel,
- * offre déjà connue, sites surveillés.
+ * offre déjà connue, sites surveillés ; et depuis le correctif 03, publication automatique : faux site → OUVERTE
+ * avec les conditions lues, autre site → OUVERTE seulement si les informations obligatoires ont été lues.
  */
 @DataJpaTest
 @ActiveProfiles("test")
-@Import({SurveillanceService.class, ScraperService.class})
+@Import({SurveillanceService.class, ScraperService.class, AdressesFauxSite.class})
+@RecordApplicationEvents
 class SurveillanceServiceTest {
 
 	private static final String ADRESSE = "http://localhost:8080/demo/iset-a/appels";
+	private static final String ADRESSE_B = "http://localhost:8080/demo/iset-b/appels";
+	private static final String ADRESSE_REELLE = "https://etablissement-exemple.invalid/appels";
 
 	@Autowired
 	private SurveillanceService service;
@@ -46,31 +61,106 @@ class SurveillanceServiceTest {
 	@Autowired
 	private OffreRepository offreRepository;
 
+	@Autowired
+	private ApplicationEvents evenements;
+
 	private Etablissement etablissement;
 	private SiteSurveille site;
 
 	@BeforeEach
 	void preparer() {
 		etablissement = etablissementRepository.save(new Etablissement("ISET Démo A (fictif)", "Nabeul", null));
+		site = nouveauSite(ADRESSE);
+	}
+
+	private SiteSurveille nouveauSite(String adresse) {
 		SiteSurveilleDto dto = service.ajouterSite(new SiteSurveilleRequestDto(
-				etablissement.getId(), ADRESSE, List.of("mastère", "cycle ingénieur"), null));
-		site = siteRepository.findById(dto.id()).orElseThrow();
+				etablissement.getId(), adresse, List.of("mastère", "cycle ingénieur"), null));
+		return siteRepository.findById(dto.id()).orElseThrow();
 	}
 
 	@Test
-	void premierPassage_chaqueAppelDevientUneOffreAValiderDuSurveillant() throws Exception {
+	void fauxSite_premierPassage_chaqueAppelEstPublieToutDeSuite_etNotifie() throws Exception {
 		ScanResultDto resultat = service.analyser(site, ScraperServiceTest.page("demo-iset-a-v1.html", ADRESSE));
 
 		assertThat(resultat.changementDetecte()).isTrue();
-		assertThat(resultat.offresCreees()).hasSize(2).allSatisfy(o -> assertThat(o.statut()).isEqualTo("A_VALIDER"));
+		assertThat(resultat.offresCreees()).hasSize(2).allSatisfy(o -> assertThat(o.statut()).isEqualTo("OUVERTE"));
 		Offre offre = offreRepository.findById(resultat.offresCreees().get(0).id()).orElseThrow();
 		assertThat(offre.getSource()).isEqualTo(SourceOffre.SURVEILLANT);
-		assertThat(offre.getStatut()).isEqualTo(StatutOffre.A_VALIDER);
 		assertThat(offre.getDomaine()).isEqualTo("informatique");
-		assertThat(offre.getDateLimite()).isEqualTo(LocalDate.of(2026, 12, 29));
+		assertThat(offre.getDateLimite()).isEqualTo(LocalDate.of(2099, 12, 29));
 		assertThat(offre.getLienOfficiel()).isEqualTo("http://localhost:8080/demo/iset-a/candidature?appel=1");
+		assertThat(evenements.stream(OffreOuverteEvent.class)).hasSize(2);
 		assertThat(site.getDernierHash()).isNotNull();
 		assertThat(site.getDernierScan()).isNotNull();
+	}
+
+	@Test
+	void fauxSite_conditionsPiecesFormuleEtSeuilLusSurLaPage() throws Exception {
+		SiteSurveille siteB = nouveauSite(ADRESSE_B);
+
+		ScanResultDto resultat = service.analyser(siteB, ScraperServiceTest.page("demo-iset-b-conditions.html", ADRESSE_B));
+
+		Offre offre = offreRepository.findById(resultat.offresCreees().get(0).id()).orElseThrow();
+		assertThat(offre.getStatut()).isEqualTo(StatutOffre.OUVERTE);
+		assertThat(offre.getType()).isEqualTo(TypeOffre.MASTERE_PRO);
+		assertThat(offre.getDateOuverture()).isEqualTo(LocalDate.of(2026, 12, 1));
+		assertThat(offre.getDateLimite()).isEqualTo(LocalDate.of(2099, 6, 30));
+		assertThat(offre.getLienOfficiel()).isEqualTo("http://localhost:8080/demo/iset-b/candidature?formation=7");
+		// La condition au type inconnu est ignorée, pas inventée
+		assertThat(offre.getConditions()).extracting(ConditionOffre::getType, ConditionOffre::getValeur, ConditionOffre::getCible)
+				.containsExactly(
+						tuple(TypeCondition.LICENCE_ACCEPTEE, "Licence technologie informatique", null),
+						tuple(TypeCondition.LICENCE_ACCEPTEE, "Licence en sciences de l'informatique", null),
+						tuple(TypeCondition.MOYENNE_MIN, "10", CibleCondition.MOY_GENERALE),
+						tuple(TypeCondition.REDOUBLEMENTS_MAX, "1", null));
+		assertThat(offre.getPiecesRequises()).extracting(PieceRequise::getTypeDocument)
+				.containsExactly(TypeDocument.CIN, TypeDocument.RELEVE_L3, TypeDocument.CV);
+		assertThat(offre.getFormuleScore()).containsEntry("moy_l1", 1.0).containsEntry("moy_l3", 2.0).containsEntry("diviseur", 4.0);
+		assertThat(offre.getSeuilAnneePrecedente()).isEqualTo(12.0);
+
+		// Appel publié avant le correctif 03 : publié aussi (faux site), sans conditions ni formule
+		Offre ancien = offreRepository.findById(resultat.offresCreees().get(1).id()).orElseThrow();
+		assertThat(ancien.getStatut()).isEqualTo(StatutOffre.OUVERTE);
+		assertThat(ancien.getType()).isEqualTo(TypeOffre.INGENIEUR);
+		assertThat(ancien.getConditions()).isEmpty();
+		assertThat(ancien.getFormuleScore()).isEmpty();
+	}
+
+	@Test
+	void autreSite_sansLicenceLue_resteAValider_sansNotification() throws Exception {
+		SiteSurveille reel = nouveauSite(ADRESSE_REELLE);
+
+		ScanResultDto resultat = service.analyser(reel, ScraperServiceTest.page("demo-iset-a-v1.html", ADRESSE_REELLE));
+
+		assertThat(resultat.offresCreees()).hasSize(2).allSatisfy(o -> assertThat(o.statut()).isEqualTo("A_VALIDER"));
+		assertThat(evenements.stream(OffreOuverteEvent.class)).isEmpty();
+	}
+
+	@Test
+	void autreSite_dateLimiteDomaineEtLicenceLus_publie() throws Exception {
+		SiteSurveille reel = nouveauSite(ADRESSE_REELLE);
+
+		ScanResultDto resultat = service.analyser(reel, ScraperServiceTest.page("demo-iset-b-conditions.html", ADRESSE_REELLE));
+
+		assertThat(resultat.offresCreees()).extracting(ScanResultDto.OffreDetecteeDto::statut)
+				.containsExactly("OUVERTE", "A_VALIDER");
+		assertThat(evenements.stream(OffreOuverteEvent.class)).hasSize(1);
+	}
+
+	@Test
+	void publiable_jamaisSiLaDateLimiteEstDepassee() {
+		Offre depassee = new Offre();
+		depassee.setDomaine("informatique");
+		depassee.setDateLimite(LocalDate.now().minusDays(1));
+		depassee.addCondition(new ConditionOffre(TypeCondition.LICENCE_ACCEPTEE, "Licence de test", null));
+
+		assertThat(SurveillanceService.publiable(depassee, true)).isFalse();
+		assertThat(SurveillanceService.publiable(depassee, false)).isFalse();
+		depassee.setDateLimite(LocalDate.now());
+		assertThat(SurveillanceService.publiable(depassee, false)).isTrue();
+		depassee.setDomaine(SurveillanceService.DOMAINE_A_PRECISER);
+		assertThat(SurveillanceService.publiable(depassee, false)).isFalse();
 	}
 
 	@Test
@@ -122,6 +212,15 @@ class SurveillanceServiceTest {
 		assertThatThrownBy(() -> service.ajouterSite(new SiteSurveilleRequestDto(9999L, ADRESSE, List.of("mastère"), true)))
 				.isInstanceOf(RessourceIntrouvableException.class);
 		assertThatThrownBy(() -> service.scanner(9999L)).isInstanceOf(RessourceIntrouvableException.class);
+	}
+
+	@Test
+	void scanImmediat_seulementLesSitesDuFauxSiteConcerne() {
+		SiteSurveille siteB = nouveauSite(ADRESSE_B);
+		nouveauSite(ADRESSE_REELLE);
+
+		assertThat(service.idsSitesDemo(SiteDemo.ISET_A)).containsExactly(site.getId());
+		assertThat(service.idsSitesDemo(SiteDemo.ISET_B)).containsExactly(siteB.getId());
 	}
 
 	@Test

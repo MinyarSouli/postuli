@@ -39,7 +39,7 @@
 			<groupId>org.springframework.boot</groupId>
 			<artifactId>spring-boot-starter-security</artifactId>
 		</dependency>
-		<!-- Jsoup : lecture et analyse des pages HTML des sites surveillés (phase 15) -->
+		<!-- Jsoup : lecture des pages surveillées (phase 15) et envoi automatique au faux site par HTTP (correctif 03) -->
 		<dependency>
 			<groupId>org.jsoup</groupId>
 			<artifactId>jsoup</artifactId>
@@ -50,12 +50,6 @@
 			<groupId>com.google.firebase</groupId>
 			<artifactId>firebase-admin</artifactId>
 			<version>9.4.3</version>
-		</dependency>
-		<!-- Playwright : envoi automatique d'un formulaire, UNIQUEMENT sur le faux site (phase 17) -->
-		<dependency>
-			<groupId>com.microsoft.playwright</groupId>
-			<artifactId>playwright</artifactId>
-			<version>1.49.0</version>
 		</dependency>
 		<!-- Thymeleaf : pages HTML du faux site « ISET Démo » (phase 14) -->
 		<dependency>

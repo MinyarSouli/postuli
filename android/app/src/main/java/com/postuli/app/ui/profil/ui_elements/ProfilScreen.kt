@@ -19,6 +19,7 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.Logout
 import androidx.compose.material.icons.outlined.Email
+import androidx.compose.material.icons.outlined.Refresh
 import androidx.compose.material.icons.outlined.School
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.ButtonDefaults
@@ -47,7 +48,10 @@ import androidx.hilt.navigation.compose.hiltViewModel
 import com.postuli.app.domain.models.Etudiant
 import com.postuli.app.ui.profil.state_holder.ProfilViewModel
 
-/** Onglet Profil : l'étudiante connectée et le bouton « Se déconnecter » (BF2). */
+/**
+ * Onglet Profil : l'étudiante connectée, « Vérifier maintenant » (nouvelles offres, correctif 03)
+ * et le bouton « Se déconnecter » (BF2).
+ */
 @Composable
 fun ProfilScreen(
     onDeconnecte: () -> Unit,
@@ -96,7 +100,35 @@ fun ProfilScreen(
                     HorizontalDivider(modifier = Modifier.padding(horizontal = 16.dp))
                     LigneInfo(icone = Icons.Outlined.School, libelle = "Compte", valeur = libelleRole(etudiant.role))
                 }
-                Spacer(modifier = Modifier.height(32.dp))
+                Spacer(modifier = Modifier.height(24.dp))
+
+                // Sans attendre la vérification automatique (30 s app ouverte, 15 min en arrière-plan)
+                OutlinedButton(
+                    onClick = viewModel::verifierMaintenant,
+                    enabled = !state.verificationEnCours,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(52.dp)
+                ) {
+                    if (state.verificationEnCours) {
+                        CircularProgressIndicator(modifier = Modifier.size(22.dp), strokeWidth = 2.dp)
+                    } else {
+                        Icon(Icons.Outlined.Refresh, contentDescription = null)
+                    }
+                    Spacer(modifier = Modifier.width(8.dp))
+                    Text("Vérifier maintenant", style = MaterialTheme.typography.titleMedium)
+                }
+                if (state.messageVerification.isNotBlank()) {
+                    Spacer(modifier = Modifier.height(8.dp))
+                    Text(
+                        text = state.messageVerification,
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        textAlign = TextAlign.Center,
+                        modifier = Modifier.fillMaxWidth()
+                    )
+                }
+                Spacer(modifier = Modifier.height(16.dp))
 
                 OutlinedButton(
                     onClick = { confirmerDeconnexion = true },

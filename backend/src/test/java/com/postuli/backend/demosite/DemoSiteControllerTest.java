@@ -45,6 +45,42 @@ class DemoSiteControllerTest {
 	}
 
 	@Test
+	void publicationAvecConditions_pageDesAppelsBLesEcritEnAttributsData() throws Exception {
+		mockMvc.perform(post("/demo/admin/appels")
+						.param("site", "ISET_B")
+						.param("titre", "Mastère publié par le test (fictif)")
+						.param("domaine", "informatique")
+						.param("typeFormation", "Mastère professionnel")
+						.param("dateLimite", LocalDate.now().plusDays(20).toString())
+						.param("licences", "Licence de test A\nLicence de test B\n")
+						.param("moyenneMin", "11.5")
+						.param("cibleMoyenne", "MOY_L3")
+						.param("redoublementsMax", "0")
+						.param("pieces", "CIN", "CV")
+						.param("coefL1", "1").param("coefL2", "1").param("coefL3", "2")
+						.param("seuilAnneePrecedente", "12.25"))
+				.andExpect(status().is3xxRedirection());
+
+		String admin = mockMvc.perform(get("/demo/admin")).andExpect(status().isOk())
+				.andReturn().getResponse().getContentAsString();
+		assertThat(admin).contains("name=\"licences\"").contains("name=\"coefL3\"").contains("name=\"pieces\"")
+				.contains("Mastère publié par le test (fictif)");
+		mockMvc.perform(get("/demo")).andExpect(status().isOk())
+				.andExpect(content().string(org.hamcrest.Matchers.containsString("/demo/iset-b/appels")));
+
+		String page = mockMvc.perform(get("/demo/iset-b/appels")).andExpect(status().isOk())
+				.andReturn().getResponse().getContentAsString();
+		assertThat(page).contains("Mastère publié par le test (fictif)")
+				.contains("data-type=\"LICENCE_ACCEPTEE\" data-valeur=\"Licence de test B\"")
+				.contains("data-type=\"MOYENNE_MIN\" data-valeur=\"11.5\" data-cible=\"MOY_L3\"")
+				.contains("data-type=\"REDOUBLEMENTS_MAX\" data-valeur=\"0\"")
+				.contains("data-piece=\"CIN\"").contains("data-piece=\"CV\"")
+				.contains("data-l3=\"2\"").contains("data-diviseur=\"4\"")
+				.contains("class=\"appel-seuil\" data-valeur=\"12.25\"")
+				.contains("/demo/iset-b/candidature?formation=");
+	}
+
+	@Test
 	void formulaireB_envoiValide_redirigeVersLaConfirmationQuiReafficheLesChamps() throws Exception {
 		AppelDemo appel = appelRepository.save(new AppelDemo(SiteDemo.ISET_B, "Cycle de test (fictif)", "informatique",
 				"Cycle ingénieur", LocalDate.now().plusDays(3), null));

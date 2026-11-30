@@ -30,11 +30,15 @@ import com.postuli.app.domain.models.StatutCandidature
 import com.postuli.app.domain.models.StatutEligibilite
 import com.postuli.app.domain.models.SyncStatus
 import com.postuli.app.domain.models.enFrancais
+import com.postuli.app.domain.models.explicationEnvoiAutomatique
+import com.postuli.app.domain.models.postulationInterdite
 import com.postuli.app.ui.BadgeStatutCandidature
 
 /**
  * Section « Ma candidature » du détail (BF16) : le bouton « Postuler » (avec confirmation), ou le statut de la
- * candidature déjà faite. Le score envoyé est celui du juge de l'app (section 10).
+ * candidature déjà faite. Le score et le verdict envoyés sont ceux du juge de l'app (section 10).
+ * Correctif 03 : bouton désactivé pour « Non éligible » ; la phrase sous le bouton (et sous une candidature
+ * « À envoyer ») dit si l'envoi au site de démonstration est automatique, ou ce qui l'empêche.
  */
 @Composable
 fun CandidatureOffre(
@@ -63,6 +67,13 @@ fun CandidatureOffre(
                     color = MaterialTheme.colorScheme.onSurface
                 )
                 if (candidature.statut == StatutCandidature.A_ENVOYER) {
+                    if (!candidature.enAttenteDeCreation) {
+                        Text(
+                            text = explicationEnvoiAutomatique(jugement),
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                    }
                     Button(onClick = onRemplirFormulaire, modifier = Modifier.fillMaxWidth()) {
                         Text("Remplir le formulaire officiel")
                     }
@@ -74,6 +85,18 @@ fun CandidatureOffre(
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
+            postulationInterdite(jugement) -> {
+                Button(onClick = {}, enabled = false, modifier = Modifier.fillMaxWidth().height(52.dp)) {
+                    Icon(Icons.AutoMirrored.Outlined.Send, contentDescription = null)
+                    Spacer(modifier = Modifier.width(8.dp))
+                    Text("Postuler avec mon dossier")
+                }
+                Text(
+                    text = explicationEnvoiAutomatique(jugement),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.error
+                )
+            }
             else -> {
                 candidature?.messageErreur?.let {
                     Text("Ta candidature précédente a été refusée : $it", color = MaterialTheme.colorScheme.error,
@@ -95,7 +118,7 @@ fun CandidatureOffre(
                 }
                 Text(
                     text = "Ton dossier unique est joint tel qu'il est au moment de l'envoi. " +
-                        "La candidature reste « À envoyer » jusqu'à ce que tu l'envoies sur le site de l'établissement.",
+                        explicationEnvoiAutomatique(jugement),
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
@@ -115,17 +138,15 @@ fun CandidatureOffre(
             text = {
                 Text(
                     buildString {
-                        when (statut) {
-                            StatutEligibilite.NON_ELIGIBLE -> append("Attention : d'après le juge, tu ne remplis pas toutes les conditions. ")
-                            StatutEligibilite.A_COMPLETER -> append("Ton dossier est incomplet pour vérifier toutes les conditions. ")
-                            StatutEligibilite.PIECES_MANQUANTES -> append("Il manque encore des pièces demandées. ")
-                            else -> Unit
-                        }
                         append(
                             jugement?.valeurScore?.let { "Ton score estimé (${enFrancais(it)}) sera joint. " }
                                 ?: "Aucun score ne sera joint (score indisponible). "
                         )
-                        append("Tu pourras suivre la candidature dans l'onglet Candidatures.")
+                        append(explicationEnvoiAutomatique(jugement))
+                        if (statut == StatutEligibilite.ELIGIBLE) {
+                            append(" Une notification confirmera l'envoi.")
+                        }
+                        append(" Tu pourras suivre la candidature dans l'onglet Candidatures.")
                     }
                 )
             },

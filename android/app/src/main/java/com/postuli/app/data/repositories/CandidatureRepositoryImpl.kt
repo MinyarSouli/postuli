@@ -80,7 +80,7 @@ class CandidatureRepositoryImpl @Inject constructor(
                         etudiantId = etudiantId,
                         type = PendingOperationEntity.POSTULER,
                         offreId = offre.id,
-                        payload = gson.toJson(CandidatureRequestDto(offre.id, demande.scoreCalcule)),
+                        payload = gson.toJson(CandidatureRequestDto(offre.id, demande.scoreCalcule, demande.eligibilite?.name)),
                         // + rang : garde l'ordre des offres d'un même lot
                         createdAt = maintenant + rang
                     )

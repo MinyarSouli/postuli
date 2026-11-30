@@ -1,6 +1,7 @@
 package com.postuli.app.data.repositories
 
 import com.postuli.app.common.Constants
+import com.postuli.app.data.data_sources.local.OffresConnuesStore
 import com.postuli.app.data.data_sources.local.dao.OffreDao
 import com.postuli.app.data.data_sources.local.entities.OffreEntity
 import com.postuli.app.data.data_sources.remote.PostuliApi
@@ -15,7 +16,8 @@ import javax.inject.Inject
 /** Offres offline-first : Room pour lire, l'API pour remettre Room à jour (comme CoinRepositoryImpl, plus le cache). */
 class OffreRepositoryImpl @Inject constructor(
     private val api: PostuliApi,
-    private val dao: OffreDao
+    private val dao: OffreDao,
+    private val offresConnues: OffresConnuesStore
 ) : OffreRepository {
 
     override fun getOffres(): Flow<List<OffreEntity>> = dao.getOffres()
@@ -36,6 +38,12 @@ class OffreRepositoryImpl @Inject constructor(
         val maintenant = System.currentTimeMillis()
         telechargerListe(maintenant)
         telechargerDetails(forcer = false, maintenant)
+    }
+
+    override suspend fun prendreOffresNonSignalees(): List<OffreEntity> {
+        val enCache = dao.trouverOffres()
+        val nouvelles = offresConnues.garderNouvelles(enCache.map { it.id }.toSet())
+        return enCache.filter { it.id in nouvelles }
     }
 
     private suspend fun telechargerListe(maintenant: Long) {

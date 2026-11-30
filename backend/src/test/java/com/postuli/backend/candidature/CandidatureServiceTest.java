@@ -3,11 +3,15 @@ package com.postuli.backend.candidature;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.assertj.core.api.Assertions.tuple;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.verify;
 
 import java.time.LocalDate;
 import java.util.List;
 import java.util.Map;
 
+import com.postuli.backend.autofill.AutoSubmitService;
 import com.postuli.backend.candidature.dto.BatchRequestDto;
 import com.postuli.backend.candidature.dto.BatchResultDto;
 import com.postuli.backend.candidature.dto.CandidatureDto;
@@ -39,10 +43,12 @@ import org.springframework.boot.data.jpa.test.autoconfigure.DataJpaTest;
 import org.springframework.boot.jackson.autoconfigure.JacksonAutoConfiguration;
 import org.springframework.context.annotation.Import;
 import org.springframework.test.context.ActiveProfiles;
+import org.springframework.test.context.bean.override.mockito.MockitoBean;
 
 /**
  * Teste les règles des candidatures sur une base H2 : création avec snapshot, doublon, offre fermée ou
  * hors délais, candidature groupée et transitions de statut. Toutes les données sont fictives.
+ * L'envoi automatique au faux site est remplacé par un faux (Mockito) : on vérifie seulement QUAND il est demandé.
  */
 @DataJpaTest
 @ActiveProfiles("test")
@@ -71,6 +77,9 @@ class CandidatureServiceTest {
 
 	@Autowired
 	private EntityManager entityManager;
+
+	@MockitoBean
+	private AutoSubmitService autoSubmitService;
 
 	private final LocalDate aujourdhui = LocalDate.now();
 
@@ -121,6 +130,17 @@ class CandidatureServiceTest {
 		assertThat(snapshot).containsEntry("cin", "00000000").containsEntry("moyL3", 14.0)
 				.containsEntry("domaines", List.of("informatique"))
 				.containsKey("completude");
+	}
+
+	@Test
+	void postuler_envoiAutomatiqueDemandeSeulementSiLeJugeDitEligible() {
+		CandidatureDto piecesManquantes = candidatureService.postuler(amiraId,
+				new CandidatureRequestDto(ouverteSansDateLimite.getId(), 13.6, VerdictJuge.PIECES_MANQUANTES));
+		assertThat(piecesManquantes.statut()).isEqualTo(StatutCandidature.A_ENVOYER);
+		verify(autoSubmitService, never()).envoyerSiFauxSite(any());
+
+		candidatureService.postuler(amiraId, new CandidatureRequestDto(ouverte.getId(), 14.0, VerdictJuge.ELIGIBLE));
+		verify(autoSubmitService).envoyerSiFauxSite(any());
 	}
 
 	@Test

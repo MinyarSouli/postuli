@@ -12,8 +12,9 @@ import androidx.core.app.NotificationManagerCompat
 import androidx.core.content.ContextCompat
 import com.postuli.app.R
 import com.postuli.app.domain.models.Candidature
-import com.postuli.app.domain.models.Offre
+import com.postuli.app.domain.models.NouvelleOffre
 import com.postuli.app.domain.models.RappelDateLimite
+import com.postuli.app.domain.models.StatutEligibilite
 
 /**
  * Notifications affichées par le téléphone lui-même (BF22, BF23) : elles marchent sans FCM et sans réseau
@@ -38,11 +39,24 @@ class NotificationsLocales(private val context: Context) {
         }
     }
 
-    fun nouvellesOffres(offres: List<Offre>) {
+    /** Nouvelles offres (BF22), avec ce que dit le juge pour chacune (correctif 03). */
+    fun nouvellesOffres(offres: List<NouvelleOffre>) {
         if (offres.isEmpty()) return
         val titre = if (offres.size == 1) "Nouvelle offre pour toi" else "${offres.size} nouvelles offres pour toi"
-        val texte = offres.joinToString(" · ") { it.titre }
-        afficher(Canal.OFFRES, ID_NOUVELLES_OFFRES, titre, "$texte. Ouvre l'app pour voir si tu es éligible.")
+        val texte = if (offres.size == 1) {
+            val (offre, eligibilite) = offres.first()
+            "${offre.titre} · ${offre.etablissement.nom}. ${phraseEligibilite(eligibilite)}"
+        } else {
+            offres.joinToString(" · ") { "${it.offre.titre} (${it.eligibilite?.libelle ?: "éligibilité à vérifier"})" }
+        }
+        afficher(Canal.OFFRES, ID_NOUVELLES_OFFRES, titre, texte)
+    }
+
+    private fun phraseEligibilite(eligibilite: StatutEligibilite?): String = when (eligibilite) {
+        StatutEligibilite.ELIGIBLE -> "Tu es éligible : postule avec ton dossier."
+        StatutEligibilite.PIECES_MANQUANTES -> "Tu remplis les conditions, mais il manque des pièces à ton dossier."
+        StatutEligibilite.A_COMPLETER -> "Complète ton dossier pour vérifier ton éligibilité."
+        StatutEligibilite.NON_ELIGIBLE, null -> "Ouvre l'offre pour voir ton éligibilité."
     }
 
     fun rappel(rappel: RappelDateLimite) {

@@ -35,7 +35,7 @@ public class CandidatureController {
 		return candidatureService.listerCandidatures(utilisateur.id());
 	}
 
-	/** POST /api/v1/candidatures → 201 (statut A_ENVOYER). */
+	/** POST /api/v1/candidatures → 201 (A_ENVOYER, ou ENVOYEE_CONFIRMEE si envoyée au faux site). */
 	@PostMapping
 	@ResponseStatus(HttpStatus.CREATED)
 	public CandidatureDto postuler(@AuthenticationPrincipal UtilisateurConnecte utilisateur,

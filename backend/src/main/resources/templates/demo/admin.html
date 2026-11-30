@@ -4,7 +4,8 @@
 <body>
 <header th:replace="~{demo/fragments :: bandeau('ISET Démo · administration', '')}"></header>
 <main>
-  <p class="succes" th:if="${param.publie}">Appel publié.</p>
+  <p class="succes" th:if="${param.publie}">Appel publié. Le surveillant de Postuli lit la page des appels tout de suite :
+    l'offre arrive dans l'app en quelques secondes.</p>
 
   <div class="carte">
     <h2>Publier un appel (fictif)</h2>
@@ -38,6 +39,59 @@
       <div class="champ">
         <label for="description">Description</label>
         <textarea id="description" rows="3" th:field="*{description}"></textarea>
+      </div>
+
+      <h3>Conditions d'admission (fictives)</h3>
+      <div class="champ">
+        <label for="licences">Licences acceptées (une par ligne)</label>
+        <textarea id="licences" rows="3" th:field="*{licences}"></textarea>
+        <div class="erreur" th:if="${#fields.hasErrors('licences')}" th:errors="*{licences}"></div>
+      </div>
+      <div class="champ">
+        <label for="moyenneMin">Moyenne minimale (vide = aucune)</label>
+        <input id="moyenneMin" type="number" step="0.01" min="0" max="20" th:field="*{moyenneMin}">
+        <div class="erreur" th:if="${#fields.hasErrors('moyenneMin')}" th:errors="*{moyenneMin}"></div>
+      </div>
+      <div class="champ">
+        <label for="cibleMoyenne">Moyenne concernée</label>
+        <select id="cibleMoyenne" th:field="*{cibleMoyenne}">
+          <option th:each="c : ${cibles}" th:value="${c}"
+                  th:text="${c.name() == 'MOY_GENERALE'} ? 'Moyenne générale' : ${'Moyenne ' + c.name().substring(4)}">Moyenne générale</option>
+        </select>
+      </div>
+      <div class="champ">
+        <label for="redoublementsMax">Redoublements au maximum (vide = sans limite)</label>
+        <input id="redoublementsMax" type="number" min="0" max="10" th:field="*{redoublementsMax}">
+        <div class="erreur" th:if="${#fields.hasErrors('redoublementsMax')}" th:errors="*{redoublementsMax}"></div>
+      </div>
+      <div class="champ">
+        <span class="libelle">Pièces demandées</span>
+        <label th:each="t : ${typesPieces}" class="case">
+          <input type="checkbox" th:field="*{pieces}" th:value="${t}"> <span th:text="${t}">CIN</span>
+        </label>
+      </div>
+
+      <h3>Formule de classement et seuil (fictifs)</h3>
+      <p class="aide">Score = (a × L1 + b × L2 + c × L3) / (a + b + c).</p>
+      <div class="champ">
+        <label for="coefL1">Coefficient L1 (a)</label>
+        <input id="coefL1" type="number" step="0.5" min="0" max="10" th:field="*{coefL1}">
+        <div class="erreur" th:if="${#fields.hasErrors('coefL1')}" th:errors="*{coefL1}"></div>
+      </div>
+      <div class="champ">
+        <label for="coefL2">Coefficient L2 (b)</label>
+        <input id="coefL2" type="number" step="0.5" min="0" max="10" th:field="*{coefL2}">
+        <div class="erreur" th:if="${#fields.hasErrors('coefL2')}" th:errors="*{coefL2}"></div>
+      </div>
+      <div class="champ">
+        <label for="coefL3">Coefficient L3 (c)</label>
+        <input id="coefL3" type="number" step="0.5" min="0" max="10" th:field="*{coefL3}">
+        <div class="erreur" th:if="${#fields.hasErrors('coefL3')}" th:errors="*{coefL3}"></div>
+      </div>
+      <div class="champ">
+        <label for="seuilAnneePrecedente">Score du dernier admis l'an dernier (vide = inconnu)</label>
+        <input id="seuilAnneePrecedente" type="number" step="0.01" min="0" max="20" th:field="*{seuilAnneePrecedente}">
+        <div class="erreur" th:if="${#fields.hasErrors('seuilAnneePrecedente')}" th:errors="*{seuilAnneePrecedente}"></div>
       </div>
       <button type="submit">Publier</button>
     </form>

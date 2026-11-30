@@ -58,7 +58,9 @@ class OffreListViewModel @Inject constructor(
     /** Candidature groupée confirmée pour [domaine] (BF17), avec le score du juge pour chaque offre. */
     fun postulerEnGroupe(domaine: String) {
         val offres = _state.value.candidatureGroupee[domaine].orEmpty()
-        val demandes = offres.map { DemandeCandidature(it.offre.id, scoreAEnvoyer(it.jugement)) }
+        val demandes = offres.map {
+            DemandeCandidature(it.offre.id, scoreAEnvoyer(it.jugement), it.jugement?.eligibilite?.statut)
+        }
         postulerUseCase(demandes).onEach { result ->
             when (result) {
                 is Resource.Loading -> Unit

@@ -6,7 +6,8 @@
 <main>
   <h2>Appels à candidature</h2>
   <p th:if="${#lists.isEmpty(appels)}">Aucun appel publié pour le moment.</p>
-  <!-- Une balise <article class="appel"> par appel : structure stable, lue par le surveillant (phase 15). -->
+  <!-- Une balise <article class="appel"> par appel : structure stable, lue par le surveillant.
+       Conditions, pièces, formule et seuil sont aussi dans des attributs data-* (valeurs exactes, sans phrase à analyser). -->
   <article class="appel" th:each="appel : ${appels}" th:attr="data-id=${appel.id}">
     <h2 class="appel-titre" th:text="${appel.titre}">Titre</h2>
     <p>
@@ -15,11 +16,34 @@
       <span class="appel-type" th:text="${appel.typeFormation}">Mastère</span> ·
       domaine <span class="appel-domaine" th:text="${appel.domaine}">informatique</span>
     </p>
-    <p>Date limite : <time class="appel-date-limite" th:attr="datetime=${appel.dateLimite}"
-                           th:text="${#temporals.format(appel.dateLimite, 'dd/MM/yyyy')}">01/01/2027</time></p>
+    <p>Candidatures du <time class="appel-date-ouverture" th:attr="datetime=${appel.dateOuverture}"
+                             th:text="${#temporals.format(appel.dateOuverture, 'dd/MM/yyyy')}">01/12/2026</time>
+      au <time class="appel-date-limite" th:attr="datetime=${appel.dateLimite}"
+               th:text="${#temporals.format(appel.dateLimite, 'dd/MM/yyyy')}">01/01/2027</time></p>
     <p class="appel-description" th:if="${appel.description}" th:text="${appel.description}">Description</p>
+
+    <div th:unless="${#lists.isEmpty(appel.conditions)}">
+      <h3>Conditions d'admission</h3>
+      <ul class="appel-conditions">
+        <li class="condition" th:each="c : ${appel.conditions}"
+            th:attr="data-type=${c.type},data-valeur=${c.valeur},data-cible=${c.cible}"
+            th:text="${c.texte}">Licence acceptée : ...</li>
+      </ul>
+    </div>
+    <div th:unless="${#lists.isEmpty(appel.pieces)}">
+      <h3>Pièces demandées</h3>
+      <ul class="appel-pieces">
+        <li th:each="p : ${appel.pieces}" th:attr="data-piece=${p.code}" th:text="${p.libelle}">CV</li>
+      </ul>
+    </div>
+    <p class="appel-formule" th:if="${appel.formule}"
+       th:attr="data-l1=${appel.formule.l1},data-l2=${appel.formule.l2},data-l3=${appel.formule.l3},data-diviseur=${appel.formule.diviseur}"
+       th:text="${appel.formule.texte}">Score = ...</p>
+    <p th:if="${appel.seuil}">Dernier admis l'an dernier :
+      <span class="appel-seuil" th:attr="data-valeur=${appel.seuil}" th:text="${appel.seuil}">12</span></p>
+
     <p th:if="${appel.ouvert}">
-      <a class="bouton" th:href="@{/demo/iset-a/candidature(appel=${appel.id})}">Postuler</a>
+      <a class="bouton" th:href="@{${appel.lienPostuler}}">Postuler</a>
     </p>
   </article>
 </main>

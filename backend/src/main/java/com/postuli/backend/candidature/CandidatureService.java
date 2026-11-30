@@ -10,6 +10,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Set;
 
+import com.postuli.backend.autofill.AutoSubmitService;
 import com.postuli.backend.candidature.dto.BatchRequestDto;
 import com.postuli.backend.candidature.dto.BatchResultDto;
 import com.postuli.backend.candidature.dto.CandidatureDto;
@@ -36,6 +37,8 @@ import tools.jackson.databind.json.JsonMapper;
  * - une seule candidature par offre et par étudiante ;
  * - le dossier doit être enregistré : sa copie (snapshot) est gardée avec la candidature (BF8) ;
  * - le score vient du juge de l'app et n'est jamais recalculé (section 10) ;
+ * - offre du faux site et verdict du juge ELIGIBLE : le serveur envoie lui-même le formulaire du faux site et la
+ *   candidature passe à ENVOYEE_CONFIRMEE (correctif 03) ; sinon, ou si l'envoi échoue, elle reste A_ENVOYER ;
  * - après l'envoi, l'étudiante fait avancer le statut elle-même, selon les transitions de la section 10.
  */
 @Service
@@ -70,6 +73,7 @@ public class CandidatureService {
 	private final DossierService dossierService;
 	private final CandidatureMapper candidatureMapper;
 	private final JsonMapper jsonMapper;
+	private final AutoSubmitService autoSubmitService;
 
 	public List<CandidatureDto> listerCandidatures(Long etudiantId) {
 		return candidatureRepository.findByEtudiantId(etudiantId).stream()
@@ -78,11 +82,14 @@ public class CandidatureService {
 				.toList();
 	}
 
-	/** Postuler à une offre (BF16) : statut A_ENVOYER, avec le score de l'app et la copie du dossier. */
+	/**
+	 * Postuler à une offre (BF16) : statut A_ENVOYER, avec le score de l'app et la copie du dossier ;
+	 * ENVOYEE_CONFIRMEE si l'envoi automatique au faux site a réussi.
+	 */
 	@Transactional
 	public CandidatureDto postuler(Long etudiantId, CandidatureRequestDto requete) {
 		Map<String, Object> snapshot = snapshotDuDossier(etudiantId);
-		return candidatureMapper.toDto(creer(etudiantId, requete, snapshot));
+		return candidatureMapper.toDto(creerEtEnvoyer(etudiantId, requete, snapshot));
 	}
 
 	/**
@@ -96,7 +103,7 @@ public class CandidatureService {
 		List<EchecDto> echecs = new ArrayList<>();
 		for (CandidatureRequestDto element : requete.candidatures()) {
 			try {
-				creees.add(candidatureMapper.toDto(creer(etudiantId, element, snapshot)));
+				creees.add(candidatureMapper.toDto(creerEtEnvoyer(etudiantId, element, snapshot)));
 			} catch (RessourceIntrouvableException e) {
 				echecs.add(new EchecDto(element.offreId(), "INTROUVABLE", e.getMessage()));
 			} catch (ConflitException e) {
@@ -123,6 +130,15 @@ public class CandidatureService {
 			candidature.setDateEnvoi(Instant.now());
 		}
 		return candidatureMapper.toDto(candidatureRepository.saveAndFlush(candidature));
+	}
+
+	/** Crée la candidature, puis l'envoie au faux site si le juge de l'app l'a déclarée éligible. */
+	private Candidature creerEtEnvoyer(Long etudiantId, CandidatureRequestDto requete, Map<String, Object> snapshot) {
+		Candidature candidature = creer(etudiantId, requete, snapshot);
+		if (requete.eligibilite() == VerdictJuge.ELIGIBLE) {
+			autoSubmitService.envoyerSiFauxSite(candidature);
+		}
+		return candidature;
 	}
 
 	/** Vérifie les règles puis enregistre. Méthode privée : ses exceptions ne marquent pas la transaction en échec. */

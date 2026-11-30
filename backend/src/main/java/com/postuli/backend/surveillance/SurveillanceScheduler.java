@@ -9,7 +9,7 @@ import org.springframework.stereotype.Component;
 /**
  * Tâche planifiée du surveillant (BF21) : visite chaque site actif à intervalle régulier.
  * Intervalle et premier délai réglables dans application.yml (postuli.surveillance.intervalle, .delai-initial,
- * au format ISO-8601 : PT30M = 30 minutes). Désactivée pendant les tests (postuli.surveillance.active: false).
+ * au format ISO-8601 : PT15M = 15 minutes). Désactivée pendant les tests (postuli.surveillance.active: false).
  * Un site qui ne répond pas n'empêche pas de visiter les suivants.
  */
 @Slf4j
@@ -20,7 +20,7 @@ public class SurveillanceScheduler {
 
 	private final SurveillanceService surveillanceService;
 
-	@Scheduled(fixedDelayString = "${postuli.surveillance.intervalle:PT30M}",
+	@Scheduled(fixedDelayString = "${postuli.surveillance.intervalle:PT15M}",
 			initialDelayString = "${postuli.surveillance.delai-initial:PT1M}")
 	public void visiterLesSites() {
 		for (Long siteId : surveillanceService.idsSitesActifs()) {

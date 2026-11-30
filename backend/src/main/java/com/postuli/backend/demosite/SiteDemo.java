@@ -8,15 +8,18 @@ import java.util.Optional;
  * avec des noms de champs différents (ce qui servira au remplissage automatique de la phase 17).
  */
 public enum SiteDemo {
-	ISET_A("ISET Démo A", "iset-a"),
-	ISET_B("ISET Démo B", "iset-b");
+	ISET_A("ISET Démo A", "iset-a", "appel"),
+	ISET_B("ISET Démo B", "iset-b", "formation");
 
 	private final String nom;
 	private final String segment;
+	/** Paramètre d'URL qui préchoisit l'appel dans le formulaire (« appel » pour A, « formation » pour B). */
+	private final String parametreAppel;
 
-	SiteDemo(String nom, String segment) {
+	SiteDemo(String nom, String segment, String parametreAppel) {
 		this.nom = nom;
 		this.segment = segment;
+		this.parametreAppel = parametreAppel;
 	}
 
 	/** Nom affiché sur les pages, ex. « ISET Démo A ». */
@@ -27,6 +30,11 @@ public enum SiteDemo {
 	/** Partie de l'URL, ex. « iset-a » dans /demo/iset-a/candidature. */
 	public String getSegment() {
 		return segment;
+	}
+
+	/** Lien « Postuler » d'un appel, ex. /demo/iset-b/candidature?formation=3. */
+	public String lienCandidature(Long appelId) {
+		return "/demo/" + segment + "/candidature?" + parametreAppel + "=" + appelId;
 	}
 
 	public static Optional<SiteDemo> depuisSegment(String segment) {

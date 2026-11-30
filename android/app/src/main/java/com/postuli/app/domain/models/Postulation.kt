@@ -23,8 +23,15 @@ fun Offre.peutPostuler(aujourdhui: LocalDate = LocalDate.now()): Boolean =
 fun OffreDetail.peutPostuler(aujourdhui: LocalDate = LocalDate.now()): Boolean =
     peutPostuler(statut, dateOuverture, dateLimite, aujourdhui)
 
-/** Une offre à envoyer au serveur, avec le score calculé par le juge de l'app (section 10). */
-data class DemandeCandidature(val offreId: Long, val scoreCalcule: Double?)
+/**
+ * Une offre à envoyer au serveur, avec le score et le verdict du juge de l'app (section 10).
+ * Le verdict décide de l'envoi automatique au faux site : seulement s'il vaut ELIGIBLE (correctif 03).
+ */
+data class DemandeCandidature(
+    val offreId: Long,
+    val scoreCalcule: Double?,
+    val eligibilite: StatutEligibilite? = null
+)
 
 /**
  * Offres d'un domaine pour la candidature groupée (BF17) : conditions remplies selon le juge
@@ -52,6 +59,38 @@ fun domainesPourCandidatureGroupee(
     .distinctBy { it.lowercase() }
     .filter { offresPourCandidatureGroupee(offres, it, dejaPostulees, aujourdhui).isNotEmpty() }
     .sortedBy { it.lowercase() }
+
+/** Le bouton « Postuler » est désactivé quand le juge dit « Non éligible » (correctif 03). */
+fun postulationInterdite(jugement: Jugement?): Boolean =
+    jugement?.eligibilite?.statut == StatutEligibilite.NON_ELIGIBLE
+
+/**
+ * Pourquoi la candidature sera (ou ne sera pas) envoyée automatiquement au site de démonstration.
+ * Seul « Éligible » déclenche l'envoi ; sinon la candidature reste « À envoyer » et la phrase dit ce qui bloque :
+ * pièce manquante, dossier incomplet ou condition non remplie. Les vrais sites ne reçoivent jamais d'envoi
+ * automatique (pré-remplissage seulement).
+ */
+fun explicationEnvoiAutomatique(jugement: Jugement?): String {
+    val eligibilite = jugement?.eligibilite
+        ?: return "Pas d'envoi automatique : ton dossier n'est pas encore sur le téléphone pour vérifier ton éligibilité."
+    return when (eligibilite.statut) {
+        StatutEligibilite.ELIGIBLE ->
+            "Tu es éligible : sur le site de démonstration, ta candidature est envoyée automatiquement. " +
+                "Sur un vrai site, tu l'envoies toi-même avec le formulaire pré-rempli."
+        StatutEligibilite.PIECES_MANQUANTES ->
+            "Pas d'envoi automatique : pièce manquante (" +
+                eligibilite.piecesManquantes.joinToString(", ") { it.libelle } +
+                "). Ajoute-la dans ton dossier, puis envoie ta candidature."
+        StatutEligibilite.A_COMPLETER ->
+            "Pas d'envoi automatique : ton dossier est incomplet pour vérifier " +
+                eligibilite.verifications.filter { it.resultat == ResultatVerification.INCONNUE }
+                    .joinToString(" ; ") { it.condition }
+                    .ifBlank { "toutes les conditions" } +
+                ". Complète-le, puis envoie ta candidature."
+        StatutEligibilite.NON_ELIGIBLE ->
+            "Tu ne peux pas postuler : condition non remplie. " + eligibilite.raisons.joinToString(" ")
+    }
+}
 
 /**
  * Score envoyé avec la candidature : celui du juge. Le serveur refuse un score négatif (≥ 0) :

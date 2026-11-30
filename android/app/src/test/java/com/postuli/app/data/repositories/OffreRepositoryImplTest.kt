@@ -20,7 +20,7 @@ class OffreRepositoryImplTest {
     private val maintenant = System.currentTimeMillis()
     private val api = mockk<PostuliApi>()
     private val dao = mockk<OffreDao>(relaxed = true)
-    private val repository = OffreRepositoryImpl(api, dao)
+    private val repository = OffreRepositoryImpl(api, dao, mockk(relaxed = true))
 
     private val offreRecente = OffreEntity(
         id = 1, titre = "Offre 1 (fictive)", type = "MASTERE_PRO", domaine = "informatique", etablissementId = 1,

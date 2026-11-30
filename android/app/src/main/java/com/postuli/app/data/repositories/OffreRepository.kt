@@ -31,6 +31,12 @@ interface OffreRepository {
      */
     suspend fun verifierNouvellesOffres()
 
+    /**
+     * Offres du cache jamais signalées par la vérification des nouvelles offres ; elles sont marquées comme connues
+     * (une offre n'est renvoyée qu'une fois). Premier appel de la session : liste vide (toutes deviennent connues).
+     */
+    suspend fun prendreOffresNonSignalees(): List<OffreEntity>
+
     /** Même principe pour le détail d'une offre (conditions, pièces, formule, seuil). */
     suspend fun rafraichirOffre(offreId: Long, forcer: Boolean)
 }

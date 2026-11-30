@@ -7,8 +7,11 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import com.postuli.backend.autofill.dto.MappingDto;
 import com.postuli.backend.candidature.Candidature;
 import com.postuli.backend.candidature.CandidatureRepository;
+import com.postuli.backend.candidature.CandidatureService;
 import com.postuli.backend.candidature.StatutCandidature;
+import com.postuli.backend.candidature.VerdictJuge;
 import com.postuli.backend.candidature.dto.CandidatureDto;
+import com.postuli.backend.candidature.dto.CandidatureRequestDto;
 import com.postuli.backend.common.EnvoiAutomatiqueException;
 import com.postuli.backend.common.RegleMetierException;
 import com.postuli.backend.common.RessourceIntrouvableException;
@@ -52,9 +55,10 @@ import org.springframework.transaction.annotation.Transactional;
 
 /**
  * Remplissage et envoi automatique de bout en bout, sur les VRAIS formulaires du faux site (iset-a et iset-b) :
- * un faux navigateur envoie les valeurs calculées par le serveur aux contrôleurs du faux site (MockMvc), comme
- * Playwright le ferait. Si un nom de champ du mapping était faux, le formulaire refuserait l'envoi.
- * Données FICTIVES, chaque test annulé à la fin (@Transactional).
+ * un faux remplisseur envoie les valeurs calculées par le serveur aux contrôleurs du faux site (MockMvc), comme
+ * JsoupRemplisseur le fait par HTTP (testé à part, JsoupRemplisseurTest). Si un nom de champ du mapping était faux,
+ * le formulaire refuserait l'envoi. Depuis le correctif 03 : « Postuler » envoie tout seul au faux site quand le
+ * juge de l'app dit ELIGIBLE. Données FICTIVES, chaque test annulé à la fin (@Transactional).
  */
 @SpringBootTest
 @AutoConfigureMockMvc
@@ -66,7 +70,7 @@ class AutofillIntegrationTest {
 	private static final String BASE = "http://localhost";
 
 	/**
-	 * Remplace Playwright : poste les valeurs au formulaire du faux site (appel choisi grâce au paramètre de l'URL,
+	 * Remplace le vrai remplisseur HTTP : poste les valeurs au formulaire du faux site (appel choisi grâce au paramètre de l'URL,
 	 * comme le menu déjà sélectionné de la vraie page), puis lit le numéro dans l'adresse de confirmation.
 	 */
 	@TestConfiguration
@@ -109,6 +113,7 @@ class AutofillIntegrationTest {
 	@Autowired private EtudiantRepository etudiantRepository;
 	@Autowired private DossierRepository dossierRepository;
 	@Autowired private CandidatureRepository candidatureRepository;
+	@Autowired private CandidatureService candidatureService;
 
 	private Etudiant etudiante;
 	private Etablissement isetA;
@@ -174,6 +179,58 @@ class AutofillIntegrationTest {
 		Map<String, Object> recu = candidatureDemoRepository.findTop20ByOrderByRecueLeDesc().get(0).getDonnees();
 		assertThat(recu).containsEntry("nomFamille", "Test").containsEntry("courriel", "autofill@example.com")
 				.containsEntry("numCin", "00000000").containsEntry("naissance", "2004-03-12").containsEntry("moy3", 14.0);
+	}
+
+	@Test
+	void postuler_fauxSiteEtJugeEligible_envoyeeToutDeSuite_confirmee() {
+		Offre offre = offre(isetB, BASE + "/demo/iset-b/candidature?formation=" + appel(SiteDemo.ISET_B).getId());
+
+		CandidatureDto creee = candidatureService.postuler(etudiante.getId(),
+				new CandidatureRequestDto(offre.getId(), 13.5, VerdictJuge.ELIGIBLE));
+
+		assertThat(creee.statut()).isEqualTo(StatutCandidature.ENVOYEE_CONFIRMEE);
+		assertThat(creee.dateEnvoi()).isNotNull();
+		assertThat(creee.scoreCalcule()).isEqualTo(13.5);
+		assertThat(candidatureDemoRepository.findTop20ByOrderByRecueLeDesc().get(0).getDonnees())
+				.containsEntry("numCin", "00000000");
+		assertThat(evenements.stream(EnvoiConfirmeEvent.class)).hasSize(1);
+	}
+
+	@Test
+	void postuler_jugeNonEligible_resteAEnvoyer_rienNestEnvoye() {
+		for (VerdictJuge verdict : List.of(VerdictJuge.PIECES_MANQUANTES, VerdictJuge.A_COMPLETER, VerdictJuge.NON_ELIGIBLE)) {
+			Offre offre = offre(isetA, BASE + "/demo/iset-a/candidature?appel=" + appel(SiteDemo.ISET_A).getId());
+
+			CandidatureDto creee = candidatureService.postuler(etudiante.getId(),
+					new CandidatureRequestDto(offre.getId(), null, verdict));
+
+			assertThat(creee.statut()).as(verdict.name()).isEqualTo(StatutCandidature.A_ENVOYER);
+		}
+		assertThat(candidatureDemoRepository.count()).isZero();
+	}
+
+	@Test
+	void postuler_eligibleMaisFormulaireRefuse_candidatureGardeeAEnvoyer() {
+		// L'appel n'existe pas sur le faux site : le formulaire refuse l'envoi
+		Offre offre = offre(isetA, BASE + "/demo/iset-a/candidature?appel=999999");
+
+		CandidatureDto creee = candidatureService.postuler(etudiante.getId(),
+				new CandidatureRequestDto(offre.getId(), null, VerdictJuge.ELIGIBLE));
+
+		assertThat(creee.statut()).isEqualTo(StatutCandidature.A_ENVOYER);
+		assertThat(candidatureRepository.findById(creee.id())).isPresent();
+		assertThat(evenements.stream(EnvoiConfirmeEvent.class)).isEmpty();
+	}
+
+	@Test
+	void postuler_vraiSiteEtJugeEligible_resteAEnvoyer() {
+		Etablissement reel = etablissementRepository.save(new Etablissement("Établissement réel (test)", "Sousse", null));
+		site(reel, "https://inscription.etablissement-exemple.invalid/candidature", List.of("nom"));
+
+		CandidatureDto creee = candidatureService.postuler(etudiante.getId(),
+				new CandidatureRequestDto(offre(reel, null).getId(), null, VerdictJuge.ELIGIBLE));
+
+		assertThat(creee.statut()).isEqualTo(StatutCandidature.A_ENVOYER);
 	}
 
 	@Test

@@ -8,6 +8,7 @@ import java.nio.charset.StandardCharsets;
 import java.time.Duration;
 import java.time.LocalDate;
 import java.util.List;
+import java.util.Map;
 import org.jsoup.Jsoup;
 import org.jsoup.nodes.Document;
 import org.junit.jupiter.api.Test;
@@ -36,9 +37,29 @@ class ScraperServiceTest {
 		assertThat(appels).extracting(AppelDetecte::titre).containsExactly(
 				"Mastère professionnel en génie logiciel (fictif)", "Mastère de recherche en données (fictif)");
 		AppelDetecte premier = appels.get(0);
-		assertThat(premier.dateLimite()).isEqualTo(LocalDate.of(2026, 12, 29));
+		assertThat(premier.dateLimite()).isEqualTo(LocalDate.of(2099, 12, 29));
 		assertThat(premier.domaine()).isEqualTo("informatique");
 		assertThat(premier.lien()).isEqualTo("http://localhost:8080/demo/iset-a/candidature?appel=1");
+	}
+
+	@Test
+	void pageDuFauxSiteAvecConditions_litConditionsPiecesFormuleSeuilEtDates() throws IOException {
+		Document page = page("demo-iset-b-conditions.html", "http://localhost:8080/demo/iset-b/appels");
+
+		AppelDetecte appel = scraper.detecter(page, List.of("mastère")).get(0);
+
+		assertThat(appel.typeTexte()).isEqualTo("Mastère professionnel");
+		assertThat(appel.dateOuverture()).isEqualTo(LocalDate.of(2026, 12, 1));
+		assertThat(appel.dateLimite()).isEqualTo(LocalDate.of(2099, 6, 30));
+		assertThat(appel.lien()).isEqualTo("http://localhost:8080/demo/iset-b/candidature?formation=7");
+		assertThat(appel.conditions()).hasSize(5).first()
+				.isEqualTo(new AppelDetecte.ConditionLue("LICENCE_ACCEPTEE", "Licence technologie informatique", null));
+		assertThat(appel.conditions().get(2))
+				.isEqualTo(new AppelDetecte.ConditionLue("MOYENNE_MIN", "10", "MOY_GENERALE"));
+		assertThat(appel.pieces()).containsExactly("CIN", "RELEVE_L3", "CV");
+		assertThat(appel.formule()).containsExactly(Map.entry("moy_l1", 1.0), Map.entry("moy_l2", 1.0),
+				Map.entry("moy_l3", 2.0), Map.entry("diviseur", 4.0));
+		assertThat(appel.seuil()).isEqualTo(12.0);
 	}
 
 	@Test

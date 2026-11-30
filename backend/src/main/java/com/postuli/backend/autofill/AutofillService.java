@@ -2,15 +2,15 @@ package com.postuli.backend.autofill;
 
 import com.postuli.backend.autofill.dto.MappingDto;
 import com.postuli.backend.common.RessourceIntrouvableException;
+import com.postuli.backend.demosite.AdressesFauxSite;
 import com.postuli.backend.offre.Offre;
 import com.postuli.backend.offre.OffreRepository;
 import com.postuli.backend.offre.StatutOffre;
 import com.postuli.backend.surveillance.SiteSurveille;
 import com.postuli.backend.surveillance.SiteSurveilleRepository;
-import java.net.URI;
 import java.util.List;
-import java.util.Set;
-import org.springframework.beans.factory.annotation.Value;
+import java.util.Optional;
+import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -20,21 +20,13 @@ import org.springframework.transaction.annotation.Transactional;
  * jamais pour un vrai établissement (section 9.3 : captcha, comptes, responsabilité de l'étudiante).
  */
 @Service
+@RequiredArgsConstructor
 public class AutofillService {
 
 	private final SiteSurveilleRepository siteRepository;
 	private final FieldMappingRepository mappingRepository;
 	private final OffreRepository offreRepository;
-	private final Set<String> hotesFauxSite;
-
-	public AutofillService(SiteSurveilleRepository siteRepository, FieldMappingRepository mappingRepository,
-			OffreRepository offreRepository,
-			@Value("${postuli.demo.hotes:localhost,127.0.0.1}") Set<String> hotesFauxSite) {
-		this.siteRepository = siteRepository;
-		this.mappingRepository = mappingRepository;
-		this.offreRepository = offreRepository;
-		this.hotesFauxSite = hotesFauxSite;
-	}
+	private final AdressesFauxSite fauxSite;
 
 	@Transactional(readOnly = true)
 	public MappingDto mappingSite(Long siteId) {
@@ -53,14 +45,23 @@ public class AutofillService {
 		Offre offre = offreRepository.findById(offreId)
 				.filter(trouvee -> trouvee.getStatut() != StatutOffre.A_VALIDER)
 				.orElseThrow(() -> new RessourceIntrouvableException("Aucune offre avec l'identifiant " + offreId + "."));
-		SiteSurveille site = siteRepository
+		return formulaireDe(offre).orElseThrow(() -> new RessourceIntrouvableException(
+				"Aucun formulaire connu pour cet établissement : ouvre l'appel officiel."));
+	}
+
+	/**
+	 * Formulaire de l'établissement de [offre], ou vide s'il n'est pas connu. Ne lance jamais d'exception : appelé
+	 * pendant la création d'une candidature, une exception marquerait sa transaction comme « à annuler ».
+	 */
+	@Transactional(readOnly = true)
+	public Optional<MappingDto> formulaireDe(Offre offre) {
+		return siteRepository
 				.findByEtablissementIdAndUrlFormulaireIsNotNullOrderByIdAsc(offre.getEtablissement().getId())
 				.stream().findFirst()
-				.orElseThrow(() -> new RessourceIntrouvableException(
-						"Aucun formulaire connu pour cet établissement : ouvre l'appel officiel."));
-		String lien = offre.getLienOfficiel();
-		String url = lien != null && lien.startsWith(site.getUrlFormulaire()) ? lien : site.getUrlFormulaire();
-		return toDto(site, url);
+				.map(site -> {
+					String lien = offre.getLienOfficiel();
+					return toDto(site, lien != null && lien.startsWith(site.getUrlFormulaire()) ? lien : site.getUrlFormulaire());
+				});
 	}
 
 	@Transactional(readOnly = true)
@@ -70,13 +71,7 @@ public class AutofillService {
 
 	/** Vrai seulement pour une page du faux site : hôte de la liste postuli.demo.hotes ET chemin /demo/... */
 	public boolean estFauxSite(String url) {
-		try {
-			URI adresse = URI.create(url);
-			return adresse.getHost() != null && hotesFauxSite.contains(adresse.getHost())
-					&& adresse.getPath() != null && adresse.getPath().startsWith("/demo/");
-		} catch (IllegalArgumentException e) {
-			return false;
-		}
+		return fauxSite.estFauxSite(url);
 	}
 
 	private MappingDto toDto(SiteSurveille site, String url) {

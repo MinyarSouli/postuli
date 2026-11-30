@@ -43,3 +43,10 @@ table { width: 100%; border-collapse: collapse; }
 td, th { text-align: left; padding: 6px 8px; border-bottom: 1px solid #e5e9ee; vertical-align: top; }
 .succes { background: #e6f4ea; border: 1px solid #a7d7b5; padding: 12px; border-radius: 8px; }
 code { background: #eef1f4; padding: 1px 5px; border-radius: 4px; }
+
+/* Correctif 03 : cases à cocher des pièces (page d'administration) et conditions des appels */
+form label.case { display: inline-block; font-weight: normal; margin: 0 12px 4px 0; }
+form .libelle { display: block; font-weight: 600; margin-bottom: 4px; }
+.aide { color: #555; font-size: 0.9em; }
+.appel h3 { font-size: 1em; margin: 12px 0 4px; }
+.appel ul { margin: 0 0 8px; padding-left: 20px; }

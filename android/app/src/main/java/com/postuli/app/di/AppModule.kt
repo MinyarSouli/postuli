@@ -10,6 +10,7 @@ import androidx.work.WorkManager
 import com.postuli.app.BuildConfig
 import com.postuli.app.common.Constants
 import com.postuli.app.data.data_sources.local.PostuliLocalDB
+import com.postuli.app.data.data_sources.local.OffresConnuesStore
 import com.postuli.app.data.data_sources.local.RappelsStore
 import com.postuli.app.data.data_sources.local.StockageDocuments
 import com.postuli.app.data.data_sources.local.TokenStore
@@ -167,14 +168,25 @@ object AppModule {
 
     @Provides
     @Singleton
+    fun provideOffresConnuesStore(dataStore: DataStore<Preferences>): OffresConnuesStore {
+        return OffresConnuesStore(dataStore)
+    }
+
+    @Provides
+    @Singleton
     fun provideServiceFcm(@ApplicationContext context: Context): ServiceFcm {
         return ServiceFcm(context)
     }
 
     @Provides
     @Singleton
-    fun provideNotificationRepository(api: PostuliApi, serviceFcm: ServiceFcm, tokenStore: TokenStore): NotificationRepository {
-        return NotificationRepositoryImpl(api, serviceFcm, tokenStore)
+    fun provideNotificationRepository(
+        api: PostuliApi,
+        serviceFcm: ServiceFcm,
+        tokenStore: TokenStore,
+        notifications: NotificationsLocales
+    ): NotificationRepository {
+        return NotificationRepositoryImpl(api, serviceFcm, tokenStore, notifications)
     }
 
     @Provides
@@ -228,8 +240,8 @@ object AppModule {
 
     @Provides
     @Singleton
-    fun provideOffreRepository(api: PostuliApi, offreDao: OffreDao): OffreRepository {
-        return OffreRepositoryImpl(api, offreDao)
+    fun provideOffreRepository(api: PostuliApi, offreDao: OffreDao, offresConnues: OffresConnuesStore): OffreRepository {
+        return OffreRepositoryImpl(api, offreDao, offresConnues)
     }
 
     @Provides

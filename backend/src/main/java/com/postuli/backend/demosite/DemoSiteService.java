@@ -10,6 +10,7 @@ import java.time.LocalDate;
 import java.util.List;
 import java.util.Map;
 import lombok.RequiredArgsConstructor;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -26,6 +27,7 @@ public class DemoSiteService {
 
 	private final AppelDemoRepository appelRepository;
 	private final CandidatureDemoRepository candidatureRepository;
+	private final ApplicationEventPublisher evenements;
 	private final SecureRandom aleatoire = new SecureRandom();
 
 	@Transactional(readOnly = true)
@@ -44,13 +46,32 @@ public class DemoSiteService {
 				.toList();
 	}
 
+	/**
+	 * Enregistre un appel publié sur /demo/admin, avec ses conditions, pièces, formule et seuil (FICTIFS),
+	 * puis publie AppelDemoPublieEvent : le surveillant scanne la page des appels de ce site tout de suite.
+	 */
 	@Transactional
 	public AppelVue publierAppel(FormulaireAppel formulaire) {
-		AppelDemo appel = appelRepository.save(new AppelDemo(formulaire.getSite(), formulaire.getTitre().trim(),
+		AppelDemo appel = new AppelDemo(formulaire.getSite(), formulaire.getTitre().trim(),
 				formulaire.getDomaine().trim(), formulaire.getTypeFormation().trim(), formulaire.getDateLimite(),
 				formulaire.getDescription() == null || formulaire.getDescription().isBlank()
-						? null : formulaire.getDescription().trim()));
-		return AppelVue.depuis(appel, LocalDate.now());
+						? null : formulaire.getDescription().trim());
+		appel.getLicences().addAll(formulaire.listeLicences());
+		if (formulaire.getMoyenneMin() != null) {
+			appel.setMoyenneMin(formulaire.getMoyenneMin());
+			appel.setCibleMoyenne(formulaire.getCibleMoyenne());
+		}
+		appel.setRedoublementsMax(formulaire.getRedoublementsMax());
+		if (formulaire.getPieces() != null) {
+			appel.getPieces().addAll(formulaire.getPieces());
+		}
+		appel.setCoefL1(formulaire.getCoefL1());
+		appel.setCoefL2(formulaire.getCoefL2());
+		appel.setCoefL3(formulaire.getCoefL3());
+		appel.setSeuilAnneePrecedente(formulaire.getSeuilAnneePrecedente());
+		AppelDemo enregistre = appelRepository.save(appel);
+		evenements.publishEvent(new AppelDemoPublieEvent(enregistre.getSite()));
+		return AppelVue.depuis(enregistre, LocalDate.now());
 	}
 
 	/**

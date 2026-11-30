@@ -5,7 +5,10 @@ import com.postuli.backend.common.RessourceIntrouvableException;
 import com.postuli.backend.demosite.dto.FormulaireAppel;
 import com.postuli.backend.demosite.dto.FormulaireIsetA;
 import com.postuli.backend.demosite.dto.FormulaireIsetB;
+import com.postuli.backend.dossier.TypeDocument;
+import com.postuli.backend.offre.CibleCondition;
 import jakarta.validation.Valid;
+import java.util.List;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Controller;
@@ -21,7 +24,7 @@ import org.springframework.web.bind.annotation.ResponseStatus;
 
 /**
  * Pages HTML (Thymeleaf) du faux site « ISET Démo », hors API (pas de JWT, routes /demo/** publiques) :
- * - /demo/iset-a/appels : liste des appels (page lue par le surveillant en phase 15) ;
+ * - /demo/iset-a/appels et /demo/iset-b/appels : liste des appels, avec leurs conditions (pages lues par le surveillant) ;
  * - /demo/iset-a/candidature et /demo/iset-b/candidature : même formulaire, noms de champs différents ;
  * - /demo/{site}/confirmation/{numero} : la candidature reçue ;
  * - /demo/admin : publier un appel et voir les dernières candidatures.
@@ -42,6 +45,13 @@ public class DemoSiteController {
 	public String appels(Model model) {
 		model.addAttribute("site", SiteDemo.ISET_A);
 		model.addAttribute("appels", service.listerAppels(SiteDemo.ISET_A));
+		return "demo/appels";
+	}
+
+	@GetMapping("/demo/iset-b/appels")
+	public String appelsB(Model model) {
+		model.addAttribute("site", SiteDemo.ISET_B);
+		model.addAttribute("appels", service.listerAppels(SiteDemo.ISET_B));
 		return "demo/appels";
 	}
 
@@ -137,6 +147,9 @@ public class DemoSiteController {
 	private String afficherAdmin(FormulaireAppel formulaire, Model model) {
 		model.addAttribute("formulaire", formulaire);
 		model.addAttribute("sites", SiteDemo.values());
+		model.addAttribute("cibles", List.of(CibleCondition.MOY_GENERALE, CibleCondition.MOY_L1, CibleCondition.MOY_L2,
+				CibleCondition.MOY_L3));
+		model.addAttribute("typesPieces", TypeDocument.values());
 		model.addAttribute("appels", service.listerTousLesAppels());
 		model.addAttribute("candidatures", service.dernieresCandidatures());
 		return "demo/admin";

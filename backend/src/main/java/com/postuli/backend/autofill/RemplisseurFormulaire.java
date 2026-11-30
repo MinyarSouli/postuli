@@ -4,7 +4,7 @@ import java.util.Map;
 
 /**
  * Ouvre un formulaire, le remplit et l'envoie ; renvoie le numéro de dossier lu sur la page de confirmation
- * (#numero-dossier, faux site). Implémentation réelle : PlaywrightRemplisseur ; les tests en utilisent une fausse.
+ * (#numero-dossier, faux site). Implémentation réelle : JsoupRemplisseur (requêtes HTTP) ; les tests en utilisent une fausse.
  */
 public interface RemplisseurFormulaire {
 

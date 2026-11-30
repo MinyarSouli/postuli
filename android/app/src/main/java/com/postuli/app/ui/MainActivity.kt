@@ -18,6 +18,9 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
 import androidx.core.content.ContextCompat
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.lifecycleScope
+import androidx.lifecycle.repeatOnLifecycle
 import androidx.navigation.NavHostController
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
@@ -39,6 +42,7 @@ import com.postuli.app.ui.profil.ui_elements.ProfilScreen
 import com.postuli.app.ui.splash.ui_elements.SplashScreen
 import com.postuli.app.ui.theme.PostuliTheme
 import dagger.hilt.android.AndroidEntryPoint
+import kotlinx.coroutines.launch
 
 /**
  * Unique activité de l'application : elle applique le thème et contient le NavHost (comme dans Crypto),
@@ -52,6 +56,11 @@ class MainActivity : ComponentActivity() {
         super.onCreate(savedInstanceState)
         // Le contenu s'étend sous les barres système ; chaque écran gère lui-même l'espace de la barre d'état
         enableEdgeToEdge()
+        // Nouvelles offres vérifiées toutes les 30 s, SEULEMENT quand l'app est visible (STARTED) : la boucle
+        // s'arrête quand l'app passe en arrière-plan, et reprend à son retour (correctif 03)
+        lifecycleScope.launch {
+            repeatOnLifecycle(Lifecycle.State.STARTED) { mainViewModel.verifierEnBoucle() }
+        }
         setContent {
             PostuliTheme {
                 val navController = rememberNavController()

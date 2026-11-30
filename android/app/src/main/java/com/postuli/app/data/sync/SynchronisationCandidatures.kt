@@ -85,11 +85,21 @@ class SynchronisationCandidatures @Inject constructor(
             resultat.echecs.forEach { echec -> enregistrerEchec(echec) }
             operations.forEach { dao.supprimerOperation(it.id) }
         }
+        // Envoyée au faux site dès sa création (correctif 03) : prévenue tout de suite, après l'écriture dans Room
+        resultat.creees.filter { it.statut == StatutCandidature.ENVOYEE_CONFIRMEE.name }.forEach { creee ->
+            dao.trouverCandidature(creee.offre.id)?.let { notifications.envoiConfirme(it.toCandidature()) }
+        }
     }
 
     private suspend fun enregistrerCreation(creee: CandidatureDto, maintenant: Long) {
         val locale = dao.trouverCandidature(creee.offre.id) ?: return
         val serveur = creee.toCandidatureEntity(locale.etudiantId, maintenant)
+        if (creee.statut == StatutCandidature.ENVOYEE_CONFIRMEE.name) {
+            // Déjà envoyée par le serveur : un « J'ai envoyé » demandé hors ligne n'a plus lieu d'être
+            dao.supprimerOperationsDe(creee.offre.id)
+            dao.upsert(serveur)
+            return
+        }
         // Un changement de statut demandé entre-temps reste en attente (il partira juste après)
         dao.upsert(
             if (locale.statutDemande != null) {

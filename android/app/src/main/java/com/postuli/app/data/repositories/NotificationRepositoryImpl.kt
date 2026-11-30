@@ -1,6 +1,8 @@
 package com.postuli.app.data.repositories
 
 import com.postuli.app.data.data_sources.local.TokenStore
+import com.postuli.app.data.data_sources.notification.NotificationsLocales
+import com.postuli.app.domain.models.NouvelleOffre
 import com.postuli.app.data.data_sources.notification.ServiceFcm
 import com.postuli.app.data.data_sources.remote.PostuliApi
 import com.postuli.app.data.data_sources.remote.dto.DeviceRequestDto
@@ -11,8 +13,13 @@ import javax.inject.Inject
 class NotificationRepositoryImpl @Inject constructor(
     private val api: PostuliApi,
     private val serviceFcm: ServiceFcm,
-    private val tokenStore: TokenStore
+    private val tokenStore: TokenStore,
+    private val notifications: NotificationsLocales
 ) : NotificationRepository {
+
+    override fun notifierNouvellesOffres(offres: List<NouvelleOffre>) {
+        notifications.nouvellesOffres(offres)
+    }
 
     override suspend fun enregistrerAppareil() {
         serviceFcm.jeton()?.let { enregistrerJeton(it) }

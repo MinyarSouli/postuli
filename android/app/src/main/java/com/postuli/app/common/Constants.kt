@@ -15,6 +15,9 @@ object Constants {
     /** Âge maximal du cache Room (6 h, section 4.4) : au-delà, l'écran demande une mise à jour au serveur. */
     const val DUREE_VALIDITE_CACHE_MS = 6 * 60 * 60 * 1000L
 
+    /** Vérification des nouvelles offres quand l'app est au premier plan (correctif 03) : toutes les 30 secondes. */
+    const val INTERVALLE_VERIFICATION_PREMIER_PLAN_MS = 30 * 1000L
+
     /** Message affiché quand le serveur ne répond pas (pas de réseau, backend arrêté, pare-feu). */
     const val MESSAGE_SERVEUR_INJOIGNABLE =
         "Impossible de joindre le serveur. Vérifie ta connexion Wi-Fi et que le serveur est lancé."

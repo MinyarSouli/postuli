@@ -54,10 +54,15 @@ class OffreDetailViewModel @Inject constructor(
         }
     }
 
-    /** Postuler (BF16) avec le score calculé par le juge de l'app ; marche hors ligne. */
+    /**
+     * Postuler (BF16) avec le score et le verdict du juge de l'app ; marche hors ligne. Verdict « Éligible » :
+     * le serveur envoie tout seul au site de démonstration (correctif 03).
+     */
     fun postuler() {
         val id = offreId ?: return
-        postulerUseCase(listOf(DemandeCandidature(id, scoreAEnvoyer(_state.value.jugement)))).onEach { result ->
+        val jugement = _state.value.jugement
+        val demande = DemandeCandidature(id, scoreAEnvoyer(jugement), jugement?.eligibilite?.statut)
+        postulerUseCase(listOf(demande)).onEach { result ->
             when (result) {
                 is Resource.Loading -> _state.value = _state.value.copy(postulationEnCours = true, messagePostulation = "")
                 is Resource.Success -> _state.value = _state.value.copy(postulationEnCours = false)

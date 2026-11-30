@@ -6,6 +6,7 @@ import com.postuli.app.data.data_sources.local.entities.OffreEntity
 import com.postuli.app.data.repositories.CandidatureRepository
 import com.postuli.app.data.repositories.OffreRepository
 import com.postuli.app.domain.models.DemandeCandidature
+import com.postuli.app.domain.models.StatutEligibilite
 import com.postuli.app.domain.models.SyncStatus
 import io.mockk.coEvery
 import io.mockk.coVerify
@@ -43,6 +44,18 @@ class PostulerUseCaseTest {
     )
 
     private fun resultat(vararg demandes: DemandeCandidature) = runBlocking { postuler(demandes.toList()).toList().last() }
+
+    @Test
+    fun `juge non eligible - refusee, rien n'est ecrit`() {
+        every { offres.getOffre(6) } returns flowOf(offre(6, "OUVERTE"))
+        coEvery { candidatures.trouverCandidature(6) } returns null
+
+        val fin = resultat(DemandeCandidature(6, null, StatutEligibilite.NON_ELIGIBLE))
+
+        assertTrue(fin is Resource.Error)
+        assertTrue(fin.message!!.contains("conditions"))
+        coVerify(exactly = 0) { candidatures.postuler(any()) }
+    }
 
     @Test
     fun `offre ouverte et sans candidature - creee avec le score du juge`() {

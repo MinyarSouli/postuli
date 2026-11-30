@@ -5,6 +5,7 @@ import com.postuli.app.data.data_sources.local.entities.toOffre
 import com.postuli.app.data.repositories.CandidatureRepository
 import com.postuli.app.data.repositories.OffreRepository
 import com.postuli.app.domain.models.DemandeCandidature
+import com.postuli.app.domain.models.StatutEligibilite
 import com.postuli.app.domain.models.SyncStatus
 import com.postuli.app.domain.models.peutPostuler
 import kotlinx.coroutines.flow.Flow
@@ -15,7 +16,8 @@ import javax.inject.Inject
 /**
  * Postuler (BF16, et BF17 pour plusieurs offres) avec le dossier unique et le score du juge de l'app.
  * Marche hors ligne : la candidature est créée sur le téléphone (« À envoyer », en attente de synchronisation),
- * puis SyncWorker l'envoie. Les règles du serveur sont vérifiées avant (offre ouverte, pas de doublon).
+ * puis SyncWorker l'envoie. Les règles du serveur sont vérifiées avant (offre ouverte, pas de doublon), ainsi que
+ * le verdict du juge : on ne postule pas à une offre « Non éligible » (correctif 03).
  * Renvoie le nombre de candidatures créées.
  */
 class PostulerUseCase @Inject constructor(
@@ -35,6 +37,9 @@ class PostulerUseCase @Inject constructor(
             when {
                 offre == null -> { refus += "offre introuvable"; false }
                 !offre.peutPostuler() -> { refus += "« ${offre.titre} » n'accepte pas de candidature en ce moment"; false }
+                demande.eligibilite == StatutEligibilite.NON_ELIGIBLE -> {
+                    refus += "tu ne remplis pas les conditions de « ${offre.titre} »"; false
+                }
                 existante != null && !(existante.syncStatus == SyncStatus.FAILED && existante.serveurId == null) -> {
                     refus += "tu as déjà postulé à « ${offre.titre} »"; false
                 }
