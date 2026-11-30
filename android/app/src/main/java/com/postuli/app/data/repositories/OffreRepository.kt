@@ -24,6 +24,12 @@ interface OffreRepository {
      */
     suspend fun rafraichirOffres(forcer: Boolean)
 
+    /**
+     * Vérification en arrière-plan des nouvelles offres : télécharge TOUJOURS la liste (sans attendre les 6 h du cache),
+     * puis seulement les détails manquants ou trop vieux. Mêmes exceptions que [rafraichirOffres].
+     */
+    suspend fun verifierNouvellesOffres()
+
     /** Même principe pour le détail d'une offre (conditions, pièces, formule, seuil). */
     suspend fun rafraichirOffre(offreId: Long, forcer: Boolean)
 }

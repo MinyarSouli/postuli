@@ -29,9 +29,10 @@ import java.io.IOException
 import java.util.concurrent.TimeUnit
 
 /**
- * Vérification périodique (toutes les 6 h), qui fait le travail des notifications SANS FCM (phase 16) :
- * 1. nouvelles offres : met à jour le cache des offres ; celles qui apparaissent et correspondent aux préférences
- *    (BF22, même règle que le serveur) font l'objet d'une notification ;
+ * Vérification périodique (toutes les 15 minutes, le minimum permis par Android), qui fait le travail des
+ * notifications SANS FCM (phase 16) :
+ * 1. nouvelles offres : relit la liste sur le serveur (même si le cache a moins de 6 h) ; celles qui apparaissent
+ *    et correspondent aux préférences (BF22, même règle que le serveur) font l'objet d'une notification ;
  * 2. candidatures : relit les statuts (un envoi confirmé est notifié par SynchronisationCandidatures, BF23) ;
  * 3. rappels J − 3 et J − 1 des candidatures à envoyer (BF23) : calculés sur le téléphone, donc même hors ligne,
  *    chacun montré une seule fois (RappelsStore).
@@ -61,7 +62,7 @@ class VerificationWorker @AssistedInject constructor(
 
     private suspend fun signalerNouvellesOffres() {
         val avant = offreDao.trouverOffres().map { it.id }.toSet()
-        if (!horsLigneToleree { offreRepository.rafraichirOffres(forcer = false) }) return
+        if (!horsLigneToleree { offreRepository.verifierNouvellesOffres() }) return
         // Premier téléchargement : tout serait « nouveau », on ne notifie pas toute la liste
         if (avant.isEmpty()) return
         val dossier = dossierDao.trouverDossier()?.toDossier() ?: return
@@ -95,10 +96,13 @@ class VerificationWorker @AssistedInject constructor(
     companion object {
         private const val NOM_TRAVAIL = "verification_periodique"
 
-        /** Planifie la vérification toutes les 6 h ; KEEP : si elle est déjà planifiée, rien ne change. */
+        /**
+         * Planifie la vérification toutes les 15 minutes ; UPDATE : une vérification déjà planifiée prend la nouvelle
+         * période (un téléphone qui avait l'ancienne, 6 h, passe à 15 minutes sans réinstaller l'app).
+         */
         fun planifier(workManager: WorkManager) {
-            val requete = PeriodicWorkRequestBuilder<VerificationWorker>(6, TimeUnit.HOURS).build()
-            workManager.enqueueUniquePeriodicWork(NOM_TRAVAIL, ExistingPeriodicWorkPolicy.KEEP, requete)
+            val requete = PeriodicWorkRequestBuilder<VerificationWorker>(15, TimeUnit.MINUTES).build()
+            workManager.enqueueUniquePeriodicWork(NOM_TRAVAIL, ExistingPeriodicWorkPolicy.UPDATE, requete)
         }
     }
 }

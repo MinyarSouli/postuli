@@ -27,13 +27,22 @@ class OffreRepositoryImpl @Inject constructor(
     override suspend fun rafraichirOffres(forcer: Boolean) {
         val maintenant = System.currentTimeMillis()
         if (!forcer && estRecent(dao.getDerniereMiseAJour().first(), maintenant)) return
+        telechargerListe(maintenant)
+        telechargerDetails(forcer, maintenant)
+    }
 
+    override suspend fun verifierNouvellesOffres() {
+        val maintenant = System.currentTimeMillis()
+        telechargerListe(maintenant)
+        telechargerDetails(forcer = false, maintenant)
+    }
+
+    private suspend fun telechargerListe(maintenant: Long) {
         // Toutes les offres visibles (ouvertes et fermées) : les filtres sont appliqués sur le téléphone,
         // ce qui les fait marcher hors ligne.
         val offres = api.getOffres(domaine = null, type = null, ville = null, ouvertes = null)
         val enCache = dao.trouverOffres().associateBy { it.id }
         dao.remplacerListe(offres.map { it.toOffreEntity(maintenant, enCache[it.id]) })
-        telechargerDetails(forcer, maintenant)
     }
 
     /**
