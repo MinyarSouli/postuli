@@ -137,8 +137,9 @@ fun ProfilScreen(
             text = {
                 Text(
                     if (state.modificationsEnAttente) {
-                        "Des modifications (dossier ou candidatures) ne sont pas encore envoyées : elles seront perdues. " +
-                            "Connecte-toi à Internet et attends l'envoi pour les garder."
+                        "Des modifications (dossier ou candidatures) ne sont pas encore envoyées, ou ont été refusées " +
+                            "par le serveur : elles seront perdues. Connecte-toi à Internet et attends l'envoi " +
+                            "(ou corrige ce qui a été refusé) pour les garder."
                     } else {
                         "Tu devras saisir ton email et ton mot de passe pour revenir. " +
                             "Ton dossier et tes candidatures seront effacés du téléphone (ils restent sur le serveur)."

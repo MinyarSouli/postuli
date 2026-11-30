@@ -166,6 +166,48 @@ fun BandeauHorsLigne(
     }
 }
 
+/**
+ * Bandeau affiché sur les écrans de saisie (formulaires du dossier, pièces) quand le téléphone n'a pas de réseau :
+ * l'étudiante sait qu'elle peut continuer, et que l'envoi se fera tout seul.
+ */
+@Composable
+fun BandeauEnregistrementLocal(modifier: Modifier = Modifier) {
+    Row(
+        modifier = modifier
+            .fillMaxWidth()
+            .background(MaterialTheme.colorScheme.tertiaryContainer, MaterialTheme.shapes.medium)
+            .padding(horizontal = 12.dp, vertical = 10.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Icon(
+            Icons.Outlined.CloudOff,
+            contentDescription = null,
+            tint = MaterialTheme.colorScheme.onTertiaryContainer,
+            modifier = Modifier.size(20.dp)
+        )
+        Spacer(modifier = Modifier.width(10.dp))
+        Text(
+            text = "Hors ligne : tes changements sont enregistrés sur le téléphone et seront envoyés au retour du réseau.",
+            style = MaterialTheme.typography.bodyMedium,
+            color = MaterialTheme.colorScheme.onTertiaryContainer
+        )
+    }
+}
+
+/**
+ * Faut-il montrer « Hors ligne » à la place de « Mis à jour il y a X » ? Oui si le téléphone n'a pas de réseau,
+ * ou si la dernière mise à jour a échoué (réseau présent mais serveur injoignable).
+ */
+fun estHorsLigne(reseauDisponible: Boolean, erreurMiseAJour: String): Boolean =
+    !reseauDisponible || erreurMiseAJour.isNotBlank()
+
+/**
+ * Au retour du réseau, relancer la mise à jour qui a échoué (le bandeau disparaît alors tout seul).
+ * Sans échec, rien à faire : la règle des 6 h continue de s'appliquer.
+ */
+fun reessayerAuRetourDuReseau(reseauAvant: Boolean, reseauMaintenant: Boolean, erreurMiseAJour: String): Boolean =
+    !reseauAvant && reseauMaintenant && erreurMiseAJour.isNotBlank()
+
 /** Petite ligne discrète « Mis à jour il y a X » (fraîcheur des données, section 3 du cahier des charges). */
 @Composable
 fun LigneMiseAJour(misAJourLe: Instant, modifier: Modifier = Modifier) {

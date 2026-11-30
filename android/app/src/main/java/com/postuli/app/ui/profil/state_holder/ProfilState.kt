@@ -7,7 +7,7 @@ data class ProfilState(
     val etudiant: Etudiant? = null,
     val isLoading: Boolean = false,
     val error: String = "",
-    /** Vrai si le dossier a des modifications pas encore envoyées (elles seraient perdues à la déconnexion). */
+    /** Vrai si le dossier ou les candidatures ont des modifications pas encore envoyées ou refusées (perdues à la déconnexion). */
     val modificationsEnAttente: Boolean = false,
     /** Passe à true après la déconnexion : l'écran revient alors à la connexion. */
     val estDeconnecte: Boolean = false

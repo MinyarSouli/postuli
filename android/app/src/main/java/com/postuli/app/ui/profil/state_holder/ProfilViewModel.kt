@@ -36,18 +36,19 @@ class ProfilViewModel @Inject constructor(
 
     /**
      * Suit le dossier et les candidatures du cache pour prévenir avant une déconnexion qui effacerait
-     * des modifications pas encore envoyées.
+     * des modifications pas encore envoyées, ou refusées par le serveur.
      */
     private fun surveillerEnvois() {
         getDossierUseCase().onEach { result ->
             val complet = result.data ?: return@onEach
-            dossierEnAttente = complet.dossier?.syncStatus == SyncStatus.PENDING ||
-                complet.documents.any { it.syncStatus == SyncStatus.PENDING }
+            // PENDING (pas encore envoyé) ou FAILED (refusé par le serveur) : dans les deux cas, effacé à la déconnexion
+            dossierEnAttente = complet.dossier?.let { it.syncStatus != SyncStatus.SYNCED } == true ||
+                complet.documents.any { it.syncStatus != SyncStatus.SYNCED }
             _state.value = _state.value.copy(modificationsEnAttente = dossierEnAttente || candidaturesEnAttente)
         }.launchIn(viewModelScope)
         getCandidaturesUseCase().onEach { result ->
             val cache = result.data ?: return@onEach
-            candidaturesEnAttente = cache.candidatures.any { it.syncStatus == SyncStatus.PENDING }
+            candidaturesEnAttente = cache.candidatures.any { it.syncStatus != SyncStatus.SYNCED }
             _state.value = _state.value.copy(modificationsEnAttente = dossierEnAttente || candidaturesEnAttente)
         }.launchIn(viewModelScope)
     }

@@ -26,8 +26,9 @@ class OffreRepositoryImpl @Inject constructor(
 
     override suspend fun rafraichirOffres(forcer: Boolean) {
         val maintenant = System.currentTimeMillis()
-        if (!forcer && estRecent(dao.getDerniereMiseAJour().first(), maintenant)) return
-        telechargerListe(maintenant)
+        // Liste récente : pas de nouvel appel pour elle, mais les détails jamais téléchargés (coupure pendant le
+        // dernier téléchargement) sont complétés, car le juge en a besoin hors ligne. Aucun appel s'il n'en manque pas.
+        if (forcer || !estRecent(dao.getDerniereMiseAJour().first(), maintenant)) telechargerListe(maintenant)
         telechargerDetails(forcer, maintenant)
     }
 

@@ -12,6 +12,8 @@ import com.postuli.app.domain.use_cases.ChangerStatutCandidatureUseCase
 import com.postuli.app.domain.use_cases.EnvoyerAutomatiquementUseCase
 import com.postuli.app.domain.use_cases.GetCandidaturesUseCase
 import com.postuli.app.domain.use_cases.GetFormulaireAutofillUseCase
+import com.postuli.app.domain.use_cases.ObserverReseauUseCase
+import com.postuli.app.ui.reessayerAuRetourDuReseau
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.launchIn
@@ -29,7 +31,8 @@ class AutofillViewModel @Inject constructor(
     private val envoyerAutomatiquementUseCase: EnvoyerAutomatiquementUseCase,
     private val changerStatutCandidatureUseCase: ChangerStatutCandidatureUseCase,
     getCandidaturesUseCase: GetCandidaturesUseCase,
-    savedStateHandle: SavedStateHandle
+    savedStateHandle: SavedStateHandle,
+    private val observerReseauUseCase: ObserverReseauUseCase
 ) : ViewModel() {
     private val _state = mutableStateOf(AutofillState())
     val state: State<AutofillState> = _state
@@ -38,6 +41,7 @@ class AutofillViewModel @Inject constructor(
 
     init {
         chargerFormulaire()
+        observerReseau()
         getCandidaturesUseCase().onEach { result ->
             val cache = result.data ?: return@onEach
             _state.value = _state.value.copy(candidature = cache.candidatures.firstOrNull { it.offreId == offreId })
@@ -92,6 +96,16 @@ class AutofillViewModel @Inject constructor(
                     message = result.message ?: "Erreur inattendue"
                 )
             }
+        }.launchIn(viewModelScope)
+    }
+
+    /** Suit le réseau : bandeau « Hors ligne » sans réseau, nouvel essai de la mise à jour ratée à son retour. */
+    private fun observerReseau() {
+        observerReseauUseCase().onEach { result ->
+            val connecte = result.data ?: return@onEach
+            val avant = _state.value.reseauDisponible
+            _state.value = _state.value.copy(reseauDisponible = connecte)
+            if (reessayerAuRetourDuReseau(avant, connecte, _state.value.error)) reessayer()
         }.launchIn(viewModelScope)
     }
 }

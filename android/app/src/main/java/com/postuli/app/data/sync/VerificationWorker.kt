@@ -2,11 +2,16 @@ package com.postuli.app.data.sync
 
 import android.content.Context
 import androidx.hilt.work.HiltWorker
+import androidx.work.Constraints
 import androidx.work.CoroutineWorker
 import androidx.work.ExistingPeriodicWorkPolicy
+import androidx.work.ExistingWorkPolicy
+import androidx.work.NetworkType
+import androidx.work.OneTimeWorkRequestBuilder
 import androidx.work.PeriodicWorkRequestBuilder
 import androidx.work.WorkManager
 import androidx.work.WorkerParameters
+import androidx.work.workDataOf
 import com.postuli.app.data.data_sources.local.RappelsStore
 import com.postuli.app.data.data_sources.local.TokenStore
 import com.postuli.app.data.data_sources.local.dao.CandidatureDao
@@ -17,6 +22,7 @@ import com.postuli.app.data.data_sources.local.entities.toDossier
 import com.postuli.app.data.data_sources.local.entities.toOffre
 import com.postuli.app.data.data_sources.notification.NotificationsLocales
 import com.postuli.app.data.repositories.CandidatureRepository
+import com.postuli.app.data.repositories.DossierRepository
 import com.postuli.app.data.repositories.OffreRepository
 import com.postuli.app.domain.models.correspondAuxPreferences
 import com.postuli.app.domain.models.peutPostuler
@@ -37,6 +43,11 @@ import java.util.concurrent.TimeUnit
  * 3. rappels J − 3 et J − 1 des candidatures à envoyer (BF23) : calculés sur le téléphone, donc même hors ligne,
  *    chacun montré une seule fois (RappelsStore).
  * Sans réseau, les étapes 1 et 2 sont simplement sautées : le prochain passage les fera.
+ *
+ * Hors ligne (correctif 02) : chaque passage télécharge aussi le dossier s'il est absent ou a plus de 6 h, et
+ * relance les envois en attente (SyncWorker). Un passage IMMÉDIAT (lancerMaintenant) a lieu à la connexion et à
+ * chaque démarrage de l'app : il remplit le cache en respectant la règle des 6 h, pour que tout marche ensuite
+ * sans réseau, même un onglet jamais ouvert.
  */
 @HiltWorker
 class VerificationWorker @AssistedInject constructor(
@@ -45,6 +56,7 @@ class VerificationWorker @AssistedInject constructor(
     private val tokenStore: TokenStore,
     private val offreRepository: OffreRepository,
     private val candidatureRepository: CandidatureRepository,
+    private val dossierRepository: DossierRepository,
     private val offreDao: OffreDao,
     private val dossierDao: DossierDao,
     private val candidatureDao: CandidatureDao,
@@ -54,15 +66,24 @@ class VerificationWorker @AssistedInject constructor(
 
     override suspend fun doWork(): Result {
         if (tokenStore.etudiant.first() == null) return Result.success()
-        signalerNouvellesOffres()
-        horsLigneToleree { candidatureRepository.rafraichirCandidatures(forcer = true) }
+        val immediat = inputData.getBoolean(CLE_IMMEDIAT, false)
+        // Le dossier d'abord : le juge et les préférences des notifications en ont besoin ; s'il attend un envoi,
+        // rafraichirDossier relance SyncWorker sans écraser la version de l'étudiante
+        horsLigneToleree { dossierRepository.rafraichirDossier(forcer = false) }
+        signalerNouvellesOffres {
+            // Passage immédiat : règle des 6 h (pas d'appel si le cache est récent, sauf détails manquants) ;
+            // passage périodique : la liste est toujours relue pour voir les nouvelles offres
+            if (immediat) offreRepository.rafraichirOffres(forcer = false) else offreRepository.verifierNouvellesOffres()
+        }
+        // rafraichirCandidatures relance aussi SyncWorker si des candidatures attendent leur envoi
+        horsLigneToleree { candidatureRepository.rafraichirCandidatures(forcer = !immediat) }
         signalerDatesLimites()
         return Result.success()
     }
 
-    private suspend fun signalerNouvellesOffres() {
+    private suspend fun signalerNouvellesOffres(miseAJour: suspend () -> Unit) {
         val avant = offreDao.trouverOffres().map { it.id }.toSet()
-        if (!horsLigneToleree { offreRepository.verifierNouvellesOffres() }) return
+        if (!horsLigneToleree(miseAJour)) return
         // Premier téléchargement : tout serait « nouveau », on ne notifie pas toute la liste
         if (avant.isEmpty()) return
         val dossier = dossierDao.trouverDossier()?.toDossier() ?: return
@@ -95,6 +116,8 @@ class VerificationWorker @AssistedInject constructor(
 
     companion object {
         private const val NOM_TRAVAIL = "verification_periodique"
+        private const val NOM_TRAVAIL_IMMEDIAT = "verification_immediate"
+        private const val CLE_IMMEDIAT = "immediat"
 
         /**
          * Planifie la vérification toutes les 15 minutes ; UPDATE : une vérification déjà planifiée prend la nouvelle
@@ -103,6 +126,18 @@ class VerificationWorker @AssistedInject constructor(
         fun planifier(workManager: WorkManager) {
             val requete = PeriodicWorkRequestBuilder<VerificationWorker>(15, TimeUnit.MINUTES).build()
             workManager.enqueueUniquePeriodicWork(NOM_TRAVAIL, ExistingPeriodicWorkPolicy.UPDATE, requete)
+        }
+
+        /**
+         * Un passage tout de suite (dès qu'un réseau est là) : à la connexion et au démarrage de l'app.
+         * REPLACE : deux demandes rapprochées ne donnent qu'un passage.
+         */
+        fun lancerMaintenant(workManager: WorkManager) {
+            val requete = OneTimeWorkRequestBuilder<VerificationWorker>()
+                .setConstraints(Constraints.Builder().setRequiredNetworkType(NetworkType.CONNECTED).build())
+                .setInputData(workDataOf(CLE_IMMEDIAT to true))
+                .build()
+            workManager.enqueueUniqueWork(NOM_TRAVAIL_IMMEDIAT, ExistingWorkPolicy.REPLACE, requete)
         }
     }
 }

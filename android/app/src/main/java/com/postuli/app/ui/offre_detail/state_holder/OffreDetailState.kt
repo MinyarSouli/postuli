@@ -21,5 +21,7 @@ data class OffreDetailState(
     /** Création de la candidature en cours (sur le téléphone). */
     val postulationEnCours: Boolean = false,
     /** Message si la postulation est refusée par le téléphone (offre fermée, doublon...). */
-    val messagePostulation: String = ""
+    val messagePostulation: String = "",
+    /** Faux quand le téléphone n'a aucun réseau (bandeau « Hors ligne »). */
+    val reseauDisponible: Boolean = true
 )

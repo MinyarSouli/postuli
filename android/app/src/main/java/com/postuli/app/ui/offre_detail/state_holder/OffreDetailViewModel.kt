@@ -11,8 +11,10 @@ import com.postuli.app.domain.models.DemandeCandidature
 import com.postuli.app.domain.models.scoreAEnvoyer
 import com.postuli.app.domain.use_cases.GetCandidaturesUseCase
 import com.postuli.app.domain.use_cases.GetOffreDetailUseCase
+import com.postuli.app.domain.use_cases.ObserverReseauUseCase
 import com.postuli.app.domain.use_cases.PostulerUseCase
 import com.postuli.app.domain.use_cases.RafraichirOffreUseCase
+import com.postuli.app.ui.reessayerAuRetourDuReseau
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.launchIn
@@ -29,7 +31,8 @@ class OffreDetailViewModel @Inject constructor(
     private val rafraichirOffreUseCase: RafraichirOffreUseCase,
     private val getCandidaturesUseCase: GetCandidaturesUseCase,
     private val postulerUseCase: PostulerUseCase,
-    savedStateHandle: SavedStateHandle
+    savedStateHandle: SavedStateHandle,
+    private val observerReseauUseCase: ObserverReseauUseCase
 ) : ViewModel() {
     private val _state = mutableStateOf(OffreDetailState())
     val state: State<OffreDetailState> = _state
@@ -46,6 +49,7 @@ class OffreDetailViewModel @Inject constructor(
         } else {
             observerOffre(id)
             observerCandidature(id)
+            observerReseau()
             mettreAJour(id, forcer = false)
         }
     }
@@ -109,6 +113,16 @@ class OffreDetailViewModel @Inject constructor(
                     _state.value = _state.value.copy(isLoading = false, error = result.message ?: "Erreur inattendue")
                 }
             }
+        }.launchIn(viewModelScope)
+    }
+
+    /** Suit le réseau : bandeau « Hors ligne » sans réseau, nouvel essai de la mise à jour ratée à son retour. */
+    private fun observerReseau() {
+        observerReseauUseCase().onEach { result ->
+            val connecte = result.data ?: return@onEach
+            val avant = _state.value.reseauDisponible
+            _state.value = _state.value.copy(reseauDisponible = connecte)
+            if (reessayerAuRetourDuReseau(avant, connecte, _state.value.error)) rafraichir()
         }.launchIn(viewModelScope)
     }
 }

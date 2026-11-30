@@ -29,6 +29,7 @@ import com.postuli.app.ui.BandeauHorsLigne
 import com.postuli.app.ui.EtatErreur
 import com.postuli.app.ui.LigneMiseAJour
 import com.postuli.app.ui.dossier.state_holder.DossierViewModel
+import com.postuli.app.ui.estHorsLigne
 
 /**
  * Onglet Dossier : complétude, état de l'envoi et les 4 sections du dossier unique (BF3 à BF7).
@@ -56,7 +57,7 @@ fun DossierScreen(
             dossierComplet?.takeIf { it.dossier != null }?.let { complet ->
                 ContenuDossier(
                     complet = complet,
-                    erreurRafraichissement = state.error,
+                    horsLigne = estHorsLigne(state.reseauDisponible, state.error),
                     onReessayer = viewModel::rafraichir,
                     onInfosPersonnelles = onInfosPersonnelles,
                     onParcours = onParcours,
@@ -90,7 +91,7 @@ fun DossierScreen(
 @Composable
 private fun ContenuDossier(
     complet: DossierComplet,
-    erreurRafraichissement: String,
+    horsLigne: Boolean,
     onReessayer: () -> Unit,
     onInfosPersonnelles: () -> Unit,
     onParcours: () -> Unit,
@@ -115,7 +116,7 @@ private fun ContenuDossier(
     ) {
         dossier.misAJourLe?.let { misAJourLe ->
             item {
-                if (erreurRafraichissement.isNotBlank()) {
+                if (horsLigne) {
                     BandeauHorsLigne(misAJourLe = misAJourLe, onReessayer = onReessayer)
                 } else {
                     LigneMiseAJour(misAJourLe = misAJourLe)

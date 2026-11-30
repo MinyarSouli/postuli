@@ -49,6 +49,7 @@ import com.postuli.app.ui.BandeauHorsLigne
 import com.postuli.app.ui.EtatErreur
 import com.postuli.app.ui.LigneMiseAJour
 import com.postuli.app.ui.enFrancais
+import com.postuli.app.ui.estHorsLigne
 import com.postuli.app.ui.offre_detail.state_holder.OffreDetailViewModel
 
 /**
@@ -75,7 +76,7 @@ fun OffreDetailScreen(
             }
         )
         state.offreDetail?.let { offreDetail ->
-            if (state.error.isNotBlank()) {
+            if (estHorsLigne(state.reseauDisponible, state.error)) {
                 BandeauHorsLigne(
                     misAJourLe = offreDetail.misAJourLe,
                     onReessayer = viewModel::rafraichir,

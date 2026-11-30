@@ -18,6 +18,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.automirrored.outlined.Send
 import androidx.compose.material.icons.outlined.AutoAwesome
+import androidx.compose.material.icons.outlined.CloudOff
 import androidx.compose.material.icons.outlined.Info
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
@@ -45,6 +46,7 @@ import androidx.compose.ui.viewinterop.AndroidView
 import androidx.hilt.navigation.compose.hiltViewModel
 import com.postuli.app.domain.models.StatutCandidature
 import com.postuli.app.ui.EtatErreur
+import com.postuli.app.ui.EtatVide
 import com.postuli.app.ui.autofill.state_holder.AutofillViewModel
 
 /**
@@ -95,6 +97,16 @@ fun AutofillScreen(
             if (state.formulaire == null) {
                 when {
                     state.isLoading -> CircularProgressIndicator(modifier = Modifier.align(Alignment.Center))
+                    // Impossible par nature hors ligne : la page de l'établissement est sur Internet.
+                    // Le formulaire se recharge tout seul au retour du réseau (AutofillViewModel.observerReseau).
+                    !state.reseauDisponible -> EtatVide(
+                        icone = Icons.Outlined.CloudOff,
+                        titre = "Formulaire en ligne",
+                        message = "Le formulaire officiel est une page Internet : il faut du réseau pour l'ouvrir et le " +
+                            "remplir. Il s'ouvrira tout seul au retour du réseau. Si tu as déjà envoyé ta candidature, " +
+                            "déclare-le dans l'onglet Candidatures (« J'ai envoyé ma candidature »), même hors ligne.",
+                        modifier = Modifier.align(Alignment.Center)
+                    )
                     state.error.isNotBlank() -> EtatErreur(
                         message = state.error,
                         onReessayer = viewModel::reessayer,

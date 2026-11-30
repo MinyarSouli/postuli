@@ -1,11 +1,13 @@
 package com.postuli.app.data.repositories
 
+import androidx.work.WorkManager
 import com.postuli.app.data.data_sources.local.TokenStore
 import com.postuli.app.data.data_sources.remote.PostuliApi
 import com.postuli.app.data.data_sources.remote.dto.AuthResponseDto
 import com.postuli.app.data.data_sources.remote.dto.LoginRequestDto
 import com.postuli.app.data.data_sources.remote.dto.RegisterRequestDto
 import com.postuli.app.data.data_sources.remote.dto.toEtudiant
+import com.postuli.app.data.sync.VerificationWorker
 import com.postuli.app.domain.models.Etudiant
 import kotlinx.coroutines.flow.Flow
 import javax.inject.Inject
@@ -20,7 +22,8 @@ class AuthRepositoryImpl @Inject constructor(
     private val tokenStore: TokenStore,
     private val dossierRepository: DossierRepository,
     private val candidatureRepository: CandidatureRepository,
-    private val notificationRepository: NotificationRepository
+    private val notificationRepository: NotificationRepository,
+    private val workManager: WorkManager
 ) : AuthRepository {
 
     override suspend fun seConnecter(email: String, motDePasse: String): Etudiant {
@@ -46,6 +49,9 @@ class AuthRepositoryImpl @Inject constructor(
         candidatureRepository.preparerSession(etudiant.id)
         // Notifications push (phase 16) : facultatif, un échec ne doit pas empêcher la connexion
         runCatching { notificationRepository.enregistrerAppareil() }
+        // Hors ligne : télécharge tout de suite dossier, offres (avec leurs détails) et candidatures,
+        // pour que l'app marche sans réseau même si l'étudiante n'ouvre pas chaque onglet
+        VerificationWorker.lancerMaintenant(workManager)
         return etudiant
     }
 }

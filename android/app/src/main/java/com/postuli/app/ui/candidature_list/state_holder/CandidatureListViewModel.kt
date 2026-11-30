@@ -9,8 +9,10 @@ import com.postuli.app.domain.models.StatutCandidature
 import com.postuli.app.domain.models.candidaturesUrgentes
 import com.postuli.app.domain.use_cases.ChangerStatutCandidatureUseCase
 import com.postuli.app.domain.use_cases.GetCandidaturesUseCase
+import com.postuli.app.domain.use_cases.ObserverReseauUseCase
 import com.postuli.app.domain.use_cases.RafraichirCandidaturesUseCase
 import com.postuli.app.domain.use_cases.RetirerCandidatureUseCase
+import com.postuli.app.ui.reessayerAuRetourDuReseau
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.Flow
@@ -27,7 +29,8 @@ class CandidatureListViewModel @Inject constructor(
     private val getCandidaturesUseCase: GetCandidaturesUseCase,
     private val rafraichirCandidaturesUseCase: RafraichirCandidaturesUseCase,
     private val changerStatutCandidatureUseCase: ChangerStatutCandidatureUseCase,
-    private val retirerCandidatureUseCase: RetirerCandidatureUseCase
+    private val retirerCandidatureUseCase: RetirerCandidatureUseCase,
+    private val observerReseauUseCase: ObserverReseauUseCase
 ) : ViewModel() {
     private val _state = mutableStateOf(CandidatureListState())
     val state: State<CandidatureListState> = _state
@@ -36,6 +39,7 @@ class CandidatureListViewModel @Inject constructor(
 
     init {
         observerCandidatures()
+        observerReseau()
         mettreAJour(forcer = false)
     }
 
@@ -94,6 +98,16 @@ class CandidatureListViewModel @Inject constructor(
             if (result is Resource.Error) {
                 _state.value = _state.value.copy(messageAction = result.message ?: "Erreur inattendue")
             }
+        }.launchIn(viewModelScope)
+    }
+
+    /** Suit le réseau : bandeau « Hors ligne » sans réseau, nouvel essai de la mise à jour ratée à son retour. */
+    private fun observerReseau() {
+        observerReseauUseCase().onEach { result ->
+            val connecte = result.data ?: return@onEach
+            val avant = _state.value.reseauDisponible
+            _state.value = _state.value.copy(reseauDisponible = connecte)
+            if (reessayerAuRetourDuReseau(avant, connecte, _state.value.error)) rafraichir()
         }.launchIn(viewModelScope)
     }
 }

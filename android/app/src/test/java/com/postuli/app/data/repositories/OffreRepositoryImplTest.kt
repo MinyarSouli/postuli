@@ -44,6 +44,18 @@ class OffreRepositoryImplTest {
     }
 
     @Test
+    fun rafraichirOffres_listeRecenteMaisDetailManquant_completeSeulementLeDetail() = runBlocking {
+        // Coupure pendant le dernier téléchargement : le juge a besoin du détail pour marcher hors ligne
+        coEvery { dao.trouverOffres() } returns listOf(offreRecente.copy(detailFetchedAt = null))
+        coEvery { api.getOffreById(1) } throws java.io.IOException("hors ligne")
+
+        repository.rafraichirOffres(forcer = false)
+
+        coVerify(exactly = 0) { api.getOffres(any(), any(), any(), any()) }
+        coVerify(exactly = 1) { api.getOffreById(1) }
+    }
+
+    @Test
     fun verifierNouvellesOffres_cacheRecent_listeRelueMaisPasLesDetailsRecents() = runBlocking {
         repository.verifierNouvellesOffres()
 

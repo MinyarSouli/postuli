@@ -23,5 +23,7 @@ data class OffreListState(
     /** Candidature groupée (BF17) : domaine → offres où postuler (conditions remplies, ouvertes, pas encore postulées). */
     val candidatureGroupee: Map<String, List<OffreJugee>> = emptyMap(),
     /** Résultat de la dernière candidature groupée ; vide sinon. */
-    val messageGroupe: String = ""
+    val messageGroupe: String = "",
+    /** Faux quand le téléphone n'a aucun réseau (bandeau « Hors ligne »). */
+    val reseauDisponible: Boolean = true
 )

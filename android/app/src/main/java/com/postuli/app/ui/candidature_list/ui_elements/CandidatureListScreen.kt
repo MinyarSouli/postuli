@@ -34,6 +34,7 @@ import com.postuli.app.ui.EtatErreur
 import com.postuli.app.ui.EtatVide
 import com.postuli.app.ui.LigneMiseAJour
 import com.postuli.app.ui.candidature_list.state_holder.CandidatureListViewModel
+import com.postuli.app.ui.estHorsLigne
 
 /**
  * Onglet Candidatures (BF18, BF19) : avertissement des dates limites proches, puis une carte par candidature.
@@ -64,7 +65,7 @@ fun CandidatureListScreen(
             ) {
                 state.misAJourLe?.let { misAJourLe ->
                     item {
-                        if (state.error.isNotBlank()) {
+                        if (estHorsLigne(state.reseauDisponible, state.error)) {
                             BandeauHorsLigne(misAJourLe = misAJourLe, onReessayer = viewModel::rafraichir)
                         } else {
                             LigneMiseAJour(misAJourLe = misAJourLe, modifier = Modifier.padding(start = 4.dp))

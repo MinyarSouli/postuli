@@ -33,5 +33,7 @@ data class FormulaireDossierState(
     /** Moyennes trouvées par le scan, en attente de vérification ; null = pas d'écran de vérification. */
     val moyennesScannees: MoyennesReleve? = null,
     /** Message si le scan n'a rien trouvé ou n'a pas pu lire l'image ; vide sinon. */
-    val erreurScan: String = ""
+    val erreurScan: String = "",
+    /** Faux quand le téléphone n'a aucun réseau (bandeau « Hors ligne : enregistré sur le téléphone »). */
+    val reseauDisponible: Boolean = true
 )

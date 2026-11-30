@@ -17,5 +17,7 @@ data class AutofillState(
     /** Message après une action (envoi automatique refusé, déclaration...) ; vide sinon. */
     val message: String = "",
     /** Passe à true après l'envoi automatique ou la déclaration : l'écran se ferme. */
-    val termine: Boolean = false
+    val termine: Boolean = false,
+    /** Faux quand le téléphone n'a aucun réseau (bandeau « Hors ligne »). */
+    val reseauDisponible: Boolean = true
 )

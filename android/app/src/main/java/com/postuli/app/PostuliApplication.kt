@@ -28,7 +28,11 @@ class PostuliApplication : Application(), Configuration.Provider {
         // Phase 16 : canaux des notifications, et vérification périodique (nouvelles offres, envois confirmés,
         // rappels de date limite) qui remplace les notifications push tant que FCM n'est pas configuré
         notifications.creerCanaux()
-        VerificationWorker.planifier(WorkManager.getInstance(this))
+        val workManager = WorkManager.getInstance(this)
+        VerificationWorker.planifier(workManager)
+        // Hors ligne (correctif 02) : à chaque démarrage, complète le cache et relance les envois en attente
+        // dès qu'un réseau est là (sans session, le passage ne fait rien)
+        VerificationWorker.lancerMaintenant(workManager)
     }
 
     override val workManagerConfiguration: Configuration

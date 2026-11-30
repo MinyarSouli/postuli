@@ -8,6 +8,7 @@ import com.postuli.app.common.Resource
 import com.postuli.app.domain.models.TypeDocument
 import com.postuli.app.domain.use_cases.AjouterDocumentUseCase
 import com.postuli.app.domain.use_cases.GetDossierUseCase
+import com.postuli.app.domain.use_cases.ObserverReseauUseCase
 import com.postuli.app.domain.use_cases.SupprimerDocumentUseCase
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.flow.Flow
@@ -20,12 +21,14 @@ import javax.inject.Inject
 class DocumentsViewModel @Inject constructor(
     private val getDossierUseCase: GetDossierUseCase,
     private val ajouterDocumentUseCase: AjouterDocumentUseCase,
-    private val supprimerDocumentUseCase: SupprimerDocumentUseCase
+    private val supprimerDocumentUseCase: SupprimerDocumentUseCase,
+    private val observerReseauUseCase: ObserverReseauUseCase
 ) : ViewModel() {
     private val _state = mutableStateOf(DocumentsState())
     val state: State<DocumentsState> = _state
 
     init {
+        observerReseau()
         getDossierUseCase().onEach { result ->
             when (result) {
                 is Resource.Loading -> Unit
@@ -71,6 +74,14 @@ class DocumentsViewModel @Inject constructor(
                     _state.value = _state.value.copy(typeEnCours = null, error = result.message ?: "Erreur inattendue")
                 }
             }
+        }.launchIn(viewModelScope)
+    }
+
+    /** Suit le réseau du téléphone pour le bandeau « Hors ligne : enregistré sur le téléphone ». */
+    private fun observerReseau() {
+        observerReseauUseCase().onEach { result ->
+            val connecte = result.data ?: return@onEach
+            _state.value = _state.value.copy(reseauDisponible = connecte)
         }.launchIn(viewModelScope)
     }
 }

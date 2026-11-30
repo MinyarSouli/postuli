@@ -21,6 +21,7 @@ import com.postuli.app.data.data_sources.notification.NotificationsLocales
 import com.postuli.app.data.data_sources.notification.ServiceFcm
 import com.postuli.app.data.data_sources.ocr.MlKitTextRecognizer
 import com.postuli.app.data.data_sources.remote.AuthInterceptor
+import com.postuli.app.data.data_sources.remote.EtatReseau
 import com.postuli.app.data.data_sources.remote.PostuliApi
 import com.postuli.app.data.repositories.AuthRepository
 import com.postuli.app.data.repositories.AuthRepositoryImpl
@@ -36,6 +37,8 @@ import com.postuli.app.data.repositories.OcrRepository
 import com.postuli.app.data.repositories.OcrRepositoryImpl
 import com.postuli.app.data.repositories.OffreRepository
 import com.postuli.app.data.repositories.OffreRepositoryImpl
+import com.postuli.app.data.repositories.ReseauRepository
+import com.postuli.app.data.repositories.ReseauRepositoryImpl
 import com.postuli.app.data.sync.SynchronisationCandidatures
 import dagger.Module
 import dagger.Provides
@@ -98,9 +101,10 @@ object AppModule {
         tokenStore: TokenStore,
         dossierRepository: DossierRepository,
         candidatureRepository: CandidatureRepository,
-        notificationRepository: NotificationRepository
+        notificationRepository: NotificationRepository,
+        workManager: WorkManager
     ): AuthRepository {
-        return AuthRepositoryImpl(api, tokenStore, dossierRepository, candidatureRepository, notificationRepository)
+        return AuthRepositoryImpl(api, tokenStore, dossierRepository, candidatureRepository, notificationRepository, workManager)
     }
 
     @Provides
@@ -226,5 +230,17 @@ object AppModule {
     @Singleton
     fun provideOffreRepository(api: PostuliApi, offreDao: OffreDao): OffreRepository {
         return OffreRepositoryImpl(api, offreDao)
+    }
+
+    @Provides
+    @Singleton
+    fun provideEtatReseau(@ApplicationContext context: Context): EtatReseau {
+        return EtatReseau(context)
+    }
+
+    @Provides
+    @Singleton
+    fun provideReseauRepository(etatReseau: EtatReseau): ReseauRepository {
+        return ReseauRepositoryImpl(etatReseau)
     }
 }

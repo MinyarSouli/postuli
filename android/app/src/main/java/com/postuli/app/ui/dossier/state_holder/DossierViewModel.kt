@@ -6,7 +6,9 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.postuli.app.common.Resource
 import com.postuli.app.domain.use_cases.GetDossierUseCase
+import com.postuli.app.domain.use_cases.ObserverReseauUseCase
 import com.postuli.app.domain.use_cases.RafraichirDossierUseCase
+import com.postuli.app.ui.reessayerAuRetourDuReseau
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.launchIn
@@ -20,7 +22,8 @@ import javax.inject.Inject
 @HiltViewModel
 class DossierViewModel @Inject constructor(
     private val getDossierUseCase: GetDossierUseCase,
-    private val rafraichirDossierUseCase: RafraichirDossierUseCase
+    private val rafraichirDossierUseCase: RafraichirDossierUseCase,
+    private val observerReseauUseCase: ObserverReseauUseCase
 ) : ViewModel() {
     private val _state = mutableStateOf(DossierState())
     val state: State<DossierState> = _state
@@ -29,6 +32,7 @@ class DossierViewModel @Inject constructor(
 
     init {
         observerDossier()
+        observerReseau()
         mettreAJour(forcer = false)
     }
 
@@ -65,6 +69,16 @@ class DossierViewModel @Inject constructor(
                     _state.value = _state.value.copy(isLoading = false, error = result.message ?: "Erreur inattendue")
                 }
             }
+        }.launchIn(viewModelScope)
+    }
+
+    /** Suit le réseau : bandeau « Hors ligne » sans réseau, nouvel essai de la mise à jour ratée à son retour. */
+    private fun observerReseau() {
+        observerReseauUseCase().onEach { result ->
+            val connecte = result.data ?: return@onEach
+            val avant = _state.value.reseauDisponible
+            _state.value = _state.value.copy(reseauDisponible = connecte)
+            if (reessayerAuRetourDuReseau(avant, connecte, _state.value.error)) rafraichir()
         }.launchIn(viewModelScope)
     }
 }

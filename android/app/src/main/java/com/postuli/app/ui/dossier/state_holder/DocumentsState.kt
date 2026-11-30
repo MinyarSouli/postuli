@@ -13,5 +13,7 @@ data class DocumentsState(
     /** Pièce en cours de copie ou de suppression (roue sur sa carte). */
     val typeEnCours: TypeDocument? = null,
     /** Message du dernier ajout refusé (format, taille...) ; vide sinon. */
-    val error: String = ""
+    val error: String = "",
+    /** Faux quand le téléphone n'a aucun réseau (bandeau « Hors ligne »). */
+    val reseauDisponible: Boolean = true
 )

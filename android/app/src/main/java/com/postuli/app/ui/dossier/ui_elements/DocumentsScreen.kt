@@ -49,6 +49,7 @@ import com.postuli.app.domain.models.Document
 import com.postuli.app.domain.models.FormatFichier
 import com.postuli.app.domain.models.SyncStatus
 import com.postuli.app.domain.models.TypeDocument
+import com.postuli.app.ui.BandeauEnregistrementLocal
 import com.postuli.app.ui.BandeauErreur
 import com.postuli.app.ui.EtatVide
 import com.postuli.app.ui.dossier.state_holder.DocumentsViewModel
@@ -97,6 +98,9 @@ fun DocumentsScreen(
                             style = MaterialTheme.typography.bodyMedium,
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
+                    }
+                    if (!state.reseauDisponible) {
+                        item { BandeauEnregistrementLocal() }
                     }
                     if (state.error.isNotBlank()) {
                         item { BandeauErreur(message = state.error) }

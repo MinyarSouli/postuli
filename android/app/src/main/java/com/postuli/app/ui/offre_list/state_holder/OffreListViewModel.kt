@@ -14,8 +14,10 @@ import com.postuli.app.domain.models.offresPourCandidatureGroupee
 import com.postuli.app.domain.models.scoreAEnvoyer
 import com.postuli.app.domain.use_cases.GetCandidaturesUseCase
 import com.postuli.app.domain.use_cases.GetOffresUseCase
+import com.postuli.app.domain.use_cases.ObserverReseauUseCase
 import com.postuli.app.domain.use_cases.PostulerUseCase
 import com.postuli.app.domain.use_cases.RafraichirOffresUseCase
+import com.postuli.app.ui.reessayerAuRetourDuReseau
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.launchIn
@@ -33,7 +35,8 @@ class OffreListViewModel @Inject constructor(
     private val getOffresUseCase: GetOffresUseCase,
     private val rafraichirOffresUseCase: RafraichirOffresUseCase,
     private val getCandidaturesUseCase: GetCandidaturesUseCase,
-    private val postulerUseCase: PostulerUseCase
+    private val postulerUseCase: PostulerUseCase,
+    private val observerReseauUseCase: ObserverReseauUseCase
 ) : ViewModel() {
     private val _state = mutableStateOf(OffreListState())
     val state: State<OffreListState> = _state
@@ -48,6 +51,7 @@ class OffreListViewModel @Inject constructor(
     init {
         observerOffres()
         observerPourCandidatureGroupee()
+        observerReseau()
         mettreAJour(forcer = false)
     }
 
@@ -161,6 +165,16 @@ class OffreListViewModel @Inject constructor(
                     )
                 }
             }
+        }.launchIn(viewModelScope)
+    }
+
+    /** Suit le réseau : bandeau « Hors ligne » sans réseau, nouvel essai de la mise à jour ratée à son retour. */
+    private fun observerReseau() {
+        observerReseauUseCase().onEach { result ->
+            val connecte = result.data ?: return@onEach
+            val avant = _state.value.reseauDisponible
+            _state.value = _state.value.copy(reseauDisponible = connecte)
+            if (reessayerAuRetourDuReseau(avant, connecte, _state.value.error)) rafraichir()
         }.launchIn(viewModelScope)
     }
 }

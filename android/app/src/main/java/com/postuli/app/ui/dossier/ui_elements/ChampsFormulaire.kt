@@ -55,6 +55,7 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.unit.dp
+import com.postuli.app.ui.BandeauEnregistrementLocal
 import com.postuli.app.ui.BandeauErreur
 import com.postuli.app.ui.BoutonPrincipal
 import com.postuli.app.ui.EtatVide
@@ -115,6 +116,9 @@ fun FormulaireSection(
                 .padding(16.dp),
             verticalArrangement = Arrangement.spacedBy(8.dp)
         ) {
+            if (!state.reseauDisponible) {
+                BandeauEnregistrementLocal()
+            }
             contenu()
             if (state.error.isNotBlank()) {
                 BandeauErreur(message = state.error)

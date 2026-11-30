@@ -12,6 +12,7 @@ import com.postuli.app.domain.models.TypeOffre
 import com.postuli.app.domain.models.ValidationDossier
 import com.postuli.app.domain.use_cases.GetDossierUseCase
 import com.postuli.app.domain.use_cases.GetOffresUseCase
+import com.postuli.app.domain.use_cases.ObserverReseauUseCase
 import com.postuli.app.domain.use_cases.SaveDossierUseCase
 import com.postuli.app.domain.use_cases.ScannerReleveUseCase
 import dagger.hilt.android.lifecycle.HiltViewModel
@@ -31,7 +32,8 @@ class FormulaireDossierViewModel @Inject constructor(
     private val getDossierUseCase: GetDossierUseCase,
     private val getOffresUseCase: GetOffresUseCase,
     private val saveDossierUseCase: SaveDossierUseCase,
-    private val scannerReleveUseCase: ScannerReleveUseCase
+    private val scannerReleveUseCase: ScannerReleveUseCase,
+    private val observerReseauUseCase: ObserverReseauUseCase
 ) : ViewModel() {
     private val _state = mutableStateOf(FormulaireDossierState())
     val state: State<FormulaireDossierState> = _state
@@ -43,6 +45,7 @@ class FormulaireDossierViewModel @Inject constructor(
     init {
         chargerDossier()
         chargerSuggestions()
+        observerReseau()
     }
 
     fun onValeurChange(champ: ChampDossier, texte: String) {
@@ -236,5 +239,13 @@ class FormulaireDossierViewModel @Inject constructor(
         val propre = valeur.trim()
         if (propre.isEmpty() || liste.any { it.equals(propre, ignoreCase = true) }) return liste
         return liste + propre
+    }
+
+    /** Suit le réseau du téléphone pour le bandeau « Hors ligne : enregistré sur le téléphone ». */
+    private fun observerReseau() {
+        observerReseauUseCase().onEach { result ->
+            val connecte = result.data ?: return@onEach
+            _state.value = _state.value.copy(reseauDisponible = connecte)
+        }.launchIn(viewModelScope)
     }
 }

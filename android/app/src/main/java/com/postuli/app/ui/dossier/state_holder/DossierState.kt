@@ -11,5 +11,7 @@ data class DossierState(
     /** Message de la dernière relecture ratée ; vide si elle a réussi. */
     val error: String = "",
     /** Vrai dès que Room a répondu une première fois. */
-    val cacheLu: Boolean = false
+    val cacheLu: Boolean = false,
+    /** Faux quand le téléphone n'a aucun réseau (bandeau « Hors ligne »). */
+    val reseauDisponible: Boolean = true
 )

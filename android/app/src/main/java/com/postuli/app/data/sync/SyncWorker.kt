@@ -8,6 +8,7 @@ import androidx.work.CoroutineWorker
 import androidx.work.ExistingWorkPolicy
 import androidx.work.NetworkType
 import androidx.work.OneTimeWorkRequestBuilder
+import androidx.work.WorkInfo
 import androidx.work.WorkManager
 import androidx.work.WorkerParameters
 import com.postuli.app.data.data_sources.local.dao.DocumentDao
@@ -21,6 +22,7 @@ import com.postuli.app.domain.models.FormatFichier
 import com.postuli.app.domain.models.SyncStatus
 import dagger.assisted.Assisted
 import dagger.assisted.AssistedInject
+import kotlinx.coroutines.flow.first
 import okhttp3.MediaType.Companion.toMediaType
 import okhttp3.MultipartBody
 import okhttp3.RequestBody.Companion.asRequestBody
@@ -137,15 +139,25 @@ class SyncWorker @AssistedInject constructor(
 
         /**
          * Demande une synchronisation dès que le réseau est disponible. Une seule file pour toute l'app :
-         * APPEND_OR_REPLACE ajoute l'envoi après celui en cours (une modification faite pendant un envoi repartira).
+         * - un envoi en cours : APPEND_OR_REPLACE ajoute le nouveau après lui (une modification faite pendant un envoi repartira) ;
+         * - un envoi qui attend son prochain essai après un échec (serveur injoignable) : REPLACE le relance tout de suite,
+         *   au lieu d'attendre la fin de la pause (qui double à chaque échec, jusqu'à 5 h). Rien n'est perdu : chaque
+         *   envoi repart de ce qui est PENDING dans Room.
          */
-        fun planifier(workManager: WorkManager) {
+        suspend fun planifier(workManager: WorkManager) {
+            val enPause = workManager.getWorkInfosForUniqueWorkFlow(NOM_TRAVAIL).first()
+                .any { estEnPauseApresEchec(it.state, it.runAttemptCount) }
+            val politique = if (enPause) ExistingWorkPolicy.REPLACE else ExistingWorkPolicy.APPEND_OR_REPLACE
             val requete = OneTimeWorkRequestBuilder<SyncWorker>()
                 .setConstraints(Constraints.Builder().setRequiredNetworkType(NetworkType.CONNECTED).build())
                 .setBackoffCriteria(BackoffPolicy.EXPONENTIAL, 30, TimeUnit.SECONDS)
                 .build()
-            workManager.enqueueUniqueWork(NOM_TRAVAIL, ExistingWorkPolicy.APPEND_OR_REPLACE, requete)
+            workManager.enqueueUniqueWork(NOM_TRAVAIL, politique, requete)
         }
+
+        /** Vrai pour un envoi qui attend (ENQUEUED) après au moins un essai raté : on peut le remplacer sans rien couper. */
+        fun estEnPauseApresEchec(etat: WorkInfo.State, essais: Int): Boolean =
+            etat == WorkInfo.State.ENQUEUED && essais > 0
 
         /** Annule les envois prévus (déconnexion). */
         fun annuler(workManager: WorkManager) {

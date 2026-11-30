@@ -15,5 +15,7 @@ data class CandidatureListState(
     val misAJourLe: Instant? = null,
     val cacheLu: Boolean = false,
     /** Résultat de la dernière action (changement de statut refusé...) ; vide sinon. */
-    val messageAction: String = ""
+    val messageAction: String = "",
+    /** Faux quand le téléphone n'a aucun réseau (bandeau « Hors ligne »). */
+    val reseauDisponible: Boolean = true
 )
