@@ -18,6 +18,7 @@ import com.postuli.backend.candidature.dto.CandidatureRequestDto;
 import com.postuli.backend.candidature.dto.EchecDto;
 import com.postuli.backend.candidature.mapper.CandidatureMapper;
 import com.postuli.backend.common.ConflitException;
+import com.postuli.backend.common.Libelles;
 import com.postuli.backend.common.RegleMetierException;
 import com.postuli.backend.common.RessourceIntrouvableException;
 import com.postuli.backend.dossier.DossierService;
@@ -118,6 +119,15 @@ public class CandidatureService {
 	/** Mise à jour du statut par l'étudiante (BF18) ; ENVOYEE_DECLAREE remplit la date d'envoi. */
 	@Transactional
 	public CandidatureDto changerStatut(Long etudiantId, Long candidatureId, StatutCandidature nouveau) {
+		return changerStatut(etudiantId, candidatureId, nouveau, null);
+	}
+
+	/**
+	 * Idem, avec le numéro de dossier donné par le site quand l'étudiante a envoyé elle-même (correctif 07) :
+	 * gardé avec ENVOYEE_DECLAREE pour que le surveillant retrouve la décision sur la page Résultats.
+	 */
+	@Transactional
+	public CandidatureDto changerStatut(Long etudiantId, Long candidatureId, StatutCandidature nouveau, String numeroDossier) {
 		Candidature candidature = candidatureRepository.findByIdAndEtudiantId(candidatureId, etudiantId)
 				.orElseThrow(() -> new RessourceIntrouvableException(
 						"Aucune candidature avec l'identifiant " + candidatureId + "."));
@@ -128,6 +138,10 @@ public class CandidatureService {
 		candidature.setStatut(nouveau);
 		if (nouveau == StatutCandidature.ENVOYEE_DECLAREE) {
 			candidature.setDateEnvoi(Instant.now());
+			String numero = Libelles.propre(numeroDossier);
+			if (numero != null) {
+				candidature.setNumeroDossier(numero);
+			}
 		}
 		return candidatureMapper.toDto(candidatureRepository.saveAndFlush(candidature));
 	}

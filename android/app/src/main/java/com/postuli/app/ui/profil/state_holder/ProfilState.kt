@@ -13,6 +13,10 @@ data class ProfilState(
     val verificationEnCours: Boolean = false,
     /** Résultat de la dernière vérification, ex. « 2 nouvelles offres signalées. » ou « Hors ligne ». */
     val messageVerification: String = "",
+    /** Notifications affichables sur ce téléphone (correctif 07) ; null tant que ce n'est pas vérifié. */
+    val notificationsAutorisees: Boolean? = null,
+    /** Domaines des préférences du dossier (sans domaine : aucune nouvelle offre notifiée) ; null sans dossier. */
+    val domainesSuivis: List<String>? = null,
     /** Passe à true après la déconnexion : l'écran revient alors à la connexion. */
     val estDeconnecte: Boolean = false
 )

@@ -31,6 +31,7 @@ public class ScanImmediat {
 	@TransactionalEventListener(phase = TransactionPhase.AFTER_COMMIT)
 	public void appelPublie(AppelDemoPublieEvent evenement) {
 		for (Long siteId : surveillanceService.idsSitesDemo(evenement.site())) {
+			log.info("Scan immédiat du site {} (appel publié sur {}).", siteId, evenement.site().getNom());
 			try {
 				surveillanceService.scanner(siteId);
 			} catch (RuntimeException e) {
@@ -44,6 +45,7 @@ public class ScanImmediat {
 	@TransactionalEventListener(phase = TransactionPhase.AFTER_COMMIT)
 	public void decisionPrise(DecisionDemoEvent evenement) {
 		for (Long siteId : surveillanceService.idsSitesDemo(evenement.site())) {
+			log.info("Lecture immédiate des résultats du site {} (décision prise sur {}).", siteId, evenement.site().getNom());
 			try {
 				resultatsService.scanner(siteId);
 			} catch (RuntimeException e) {

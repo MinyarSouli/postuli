@@ -76,12 +76,29 @@ class ScraperServiceTest {
 	}
 
 	@Test
-	void motsCles_majusculesEtAccentsIgnores_etFiltrage() throws IOException {
-		Document page = page("demo-iset-a-v2.html", "http://localhost:8080/demo/iset-a/appels");
+	void pageStructuree_chaqueArticleEstUnAppel_sansFiltreDeMotsCles() throws IOException {
+		// Correctif 07 : sur le faux site, « Cycle d'ingénieur » ne contient pas « cycle ingénieur » mais reste un appel
+		Document page = Jsoup.parse("""
+				<main>
+				  <article class="appel" data-id="13"><h2 class="appel-titre">Cycle d'ingènieur en informatique</h2>
+				    <span class="appel-type">Cycle d'ingénieur</span><a class="bouton" href="/demo/iset-a/candidature?appel=13">Postuler</a></article>
+				  <article class="appel" data-id="14"><h2 class="appel-titre">Cycle d'ingènieur en informatique</h2>
+				    <a class="bouton" href="/demo/iset-a/candidature?appel=14">Postuler</a></article>
+				</main>""", "http://localhost:8080/demo/iset-a/appels");
+
+		List<AppelDetecte> appels = scraper.detecter(page, List.of("mastère", "cycle ingénieur"));
+
+		// Même titre, deux sessions (deux liens) : deux appels
+		assertThat(appels).extracting(AppelDetecte::lien).containsExactly(
+				"http://localhost:8080/demo/iset-a/candidature?appel=13", "http://localhost:8080/demo/iset-a/candidature?appel=14");
+		assertThat(scraper.detecter(page("demo-iset-a-v2.html", "http://localhost:8080/"), List.of("doctorat"))).hasSize(3);
+	}
+
+	@Test
+	void pageQuelconque_motsClesGardes_majusculesEtAccentsIgnores() throws IOException {
+		Document page = page("page-universite-generique.html", "https://faculte-exemple.invalid/actualites");
 
 		assertThat(scraper.detecter(page, List.of("MASTERE"))).hasSize(2);
-		assertThat(scraper.detecter(page, List.of("ingénieur")))
-				.extracting(AppelDetecte::titre).containsExactly("Cycle ingénieur en systèmes embarqués (fictif)");
 		assertThat(scraper.detecter(page, List.of("doctorat"))).isEmpty();
 	}
 

@@ -8,7 +8,9 @@ import com.postuli.backend.demosite.dto.FormulaireIsetB;
 import com.postuli.backend.dossier.TypeDocument;
 import com.postuli.backend.offre.CibleCondition;
 import jakarta.validation.Valid;
+import java.util.Arrays;
 import java.util.List;
+import java.util.stream.Collectors;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Controller;
@@ -161,7 +163,7 @@ public class DemoSiteController {
 	@PostMapping("/demo/admin/candidatures/{numero}/decision")
 	public String decider(@PathVariable String numero, @RequestParam DecisionDemo decision) {
 		service.decider(numero, decision);
-		return "redirect:/demo/admin?decide";
+		return "redirect:/demo/admin?decide=" + numero + "&decision=" + decision.name();
 	}
 
 	private String afficherAdmin(FormulaireAppel formulaire, Model model) {
@@ -170,6 +172,8 @@ public class DemoSiteController {
 		model.addAttribute("gouvernorats", GouvernoratsTunisie.LISTE);
 		model.addAttribute("domainesConnus", service.domainesConnus());
 		model.addAttribute("decisions", DecisionDemo.values());
+		model.addAttribute("decisionsParCode", Arrays.stream(DecisionDemo.values())
+				.collect(Collectors.toMap(DecisionDemo::name, DecisionDemo::getLibelle)));
 		model.addAttribute("cibles", List.of(CibleCondition.MOY_GENERALE, CibleCondition.MOY_L1, CibleCondition.MOY_L2,
 				CibleCondition.MOY_L3));
 		model.addAttribute("typesPieces", TypeDocument.values());

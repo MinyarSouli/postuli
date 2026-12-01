@@ -53,3 +53,15 @@ fun adresseJoignable(url: String, baseUrl: String): String {
     val base = runCatching { URI(baseUrl) }.getOrNull() ?: return url
     return URI(base.scheme, adresse.userInfo, base.host, base.port, adresse.path, adresse.query, adresse.fragment).toString()
 }
+
+private val CONFIRMATION = Regex("""/confirmation/([A-Za-z0-9-]{4,20})/?$""")
+
+/**
+ * Numéro de dossier affiché par le site après l'envoi fait par l'étudiante dans la WebView (correctif 07) :
+ * la page de confirmation du faux site est /demo/{site}/confirmation/{numero}. Null pour toute autre page.
+ * Gardé avec « J'ai envoyé » pour que la décision publiée par l'établissement retrouve la candidature.
+ */
+fun numeroDossierDepuisUrl(url: String?): String? {
+    val chemin = url?.let { runCatching { URI(it).path }.getOrNull() } ?: return null
+    return CONFIRMATION.find(chemin)?.groupValues?.get(1)?.uppercase()
+}

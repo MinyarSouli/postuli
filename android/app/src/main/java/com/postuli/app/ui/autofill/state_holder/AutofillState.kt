@@ -18,6 +18,8 @@ data class AutofillState(
     val message: String = "",
     /** Passe à true après l'envoi automatique ou la déclaration : l'écran se ferme. */
     val termine: Boolean = false,
+    /** Numéro de dossier lu sur la page de confirmation du site après l'envoi (correctif 07) ; null sinon. */
+    val numeroDossierLu: String? = null,
     /** Faux quand le téléphone n'a aucun réseau (bandeau « Hors ligne »). */
     val reseauDisponible: Boolean = true
 )

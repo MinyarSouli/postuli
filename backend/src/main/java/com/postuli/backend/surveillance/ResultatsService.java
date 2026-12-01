@@ -80,16 +80,25 @@ public class ResultatsService {
 			Optional<Candidature> trouvee = candidatureRepository.findByNumeroDossier(resultat.numero())
 					.filter(c -> c.getOffre().getEtablissement().getId().equals(site.getEtablissement().getId()));
 			if (trouvee.isEmpty()) {
+				log.info("Résultat ignoré : aucune candidature de Postuli avec le numéro {} ({}).", resultat.numero(),
+						site.getEtablissement().getNom());
 				continue;
 			}
 			Candidature candidature = trouvee.get();
 			StatutCandidature actuel = candidature.getStatut();
-			if (actuel == decision.get() || !MODIFIABLES.contains(actuel)) {
+			if (actuel == decision.get()) {
+				continue;
+			}
+			if (!MODIFIABLES.contains(actuel)) {
+				log.info("Résultat ignoré pour la candidature {} ({}) : statut {} non modifiable.", candidature.getId(),
+						resultat.numero(), actuel);
 				continue;
 			}
 			candidature.setStatut(decision.get());
 			candidature.setDateDecision(resultat.decideLe() != null ? resultat.decideLe() : Instant.now());
 			candidatureRepository.save(candidature);
+			log.info("Résultat appliqué à la candidature {} ({}) : {}.", candidature.getId(), resultat.numero(),
+					decision.get());
 			evenements.publishEvent(new DecisionCandidatureEvent(candidature.getId()));
 			misesAJour++;
 		}

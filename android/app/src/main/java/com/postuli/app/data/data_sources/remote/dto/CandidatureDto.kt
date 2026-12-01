@@ -52,7 +52,11 @@ data class EchecDto(
 )
 
 /** Corps de PATCH /candidatures/{id}/statut. */
-data class StatutRequestDto(val statut: String)
+data class StatutRequestDto(
+    val statut: String,
+    /** Avec ENVOYEE_DECLAREE : numéro de dossier donné par le site (correctif 07). */
+    val numeroDossier: String? = null
+)
 
 /** Ligne de cache identique au serveur (SYNCED) : le serveur gagne pour les statuts (section 4.4). */
 fun CandidatureDto.toCandidatureEntity(etudiantId: Long, maintenant: Long): CandidatureEntity {

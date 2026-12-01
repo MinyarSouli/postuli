@@ -13,6 +13,7 @@ import com.postuli.app.domain.use_cases.EnvoyerAutomatiquementUseCase
 import com.postuli.app.domain.use_cases.GetCandidaturesUseCase
 import com.postuli.app.domain.use_cases.GetFormulaireAutofillUseCase
 import com.postuli.app.domain.use_cases.ObserverReseauUseCase
+import com.postuli.app.domain.models.numeroDossierDepuisUrl
 import com.postuli.app.ui.reessayerAuRetourDuReseau
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.flow.Flow
@@ -65,10 +66,19 @@ class AutofillViewModel @Inject constructor(
         lancer(envoyerAutomatiquementUseCase(id))
     }
 
-    /** L'étudiante a envoyé elle-même le formulaire affiché (vrai site) : A_ENVOYER → ENVOYEE_DECLAREE. */
+    /** Chaque page chargée : sur la page de confirmation du site, le numéro de dossier est gardé (correctif 07). */
+    fun onPageChargee(url: String?) {
+        val numero = numeroDossierDepuisUrl(url) ?: return
+        _state.value = _state.value.copy(numeroDossierLu = numero)
+    }
+
+    /**
+     * L'étudiante a envoyé elle-même le formulaire affiché : A_ENVOYER → ENVOYEE_DECLAREE, avec le numéro de dossier
+     * s'il a été lu sur la confirmation (la décision de l'établissement pourra alors être recopiée).
+     */
     fun declarerEnvoi() {
         val id = offreId ?: return
-        lancer(changerStatutCandidatureUseCase(id, StatutCandidature.ENVOYEE_DECLAREE))
+        lancer(changerStatutCandidatureUseCase(id, StatutCandidature.ENVOYEE_DECLAREE, _state.value.numeroDossierLu))
     }
 
     private fun chargerFormulaire() {

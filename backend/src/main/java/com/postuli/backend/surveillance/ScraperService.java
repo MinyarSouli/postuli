@@ -69,10 +69,21 @@ public class ScraperService {
 		}
 	}
 
-	/** Les appels de la page qui contiennent au moins un des mots-clés, sans doublon de titre. */
+	/**
+	 * Les appels de la page.
+	 * - Page structurée (article.appel, faux site) : chaque article EST un appel, sans filtre de mots-clés
+	 *   (correctif 07 : « Cycle d'ingénieur » était ignoré faute de contenir « cycle ingénieur ») ; un appel par lien.
+	 * - Page quelconque (vrais sites) : seulement les éléments qui contiennent un mot-clé, sans doublon de titre.
+	 */
 	public List<AppelDetecte> detecter(Document page, Collection<String> motsCles) {
+		if (estStructuree(page)) {
+			Set<String> liensVus = new LinkedHashSet<>();
+			return lectureStructuree(page).stream()
+					.filter(appel -> liensVus.add(appel.lien() != null ? appel.lien() : normaliser(appel.titre())))
+					.toList();
+		}
 		List<String> mots = motsCles.stream().map(ScraperService::normaliser).filter(mot -> !mot.isEmpty()).toList();
-		List<AppelDetecte> candidats = page.select("article.appel").isEmpty() ? lectureGenerique(page) : lectureStructuree(page);
+		List<AppelDetecte> candidats = lectureGenerique(page);
 
 		Set<String> titresVus = new LinkedHashSet<>();
 		List<AppelDetecte> appels = new ArrayList<>();
@@ -84,6 +95,11 @@ public class ScraperService {
 			}
 		}
 		return appels;
+	}
+
+	/** Vrai si la page suit la structure du faux site (un article.appel par appel). */
+	public boolean estStructuree(Document page) {
+		return !page.select("article.appel").isEmpty();
 	}
 
 	/**

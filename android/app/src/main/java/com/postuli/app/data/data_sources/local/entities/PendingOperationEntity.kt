@@ -26,4 +26,9 @@ data class PendingOperationEntity(
 }
 
 /** Contenu d'une opération CHANGER_STATUT. */
-data class ChangementStatut(val offreId: Long, val statut: String)
+data class ChangementStatut(
+    val offreId: Long,
+    val statut: String,
+    /** Numéro de dossier lu sur la confirmation du site (correctif 07) ; absent des opérations plus anciennes. */
+    val numeroDossier: String? = null
+)

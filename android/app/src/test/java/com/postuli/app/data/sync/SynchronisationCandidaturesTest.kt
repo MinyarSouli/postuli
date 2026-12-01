@@ -6,10 +6,12 @@ import com.postuli.app.data.data_sources.local.PostuliLocalDB
 import com.postuli.app.data.data_sources.local.RappelsStore
 import com.postuli.app.data.data_sources.local.dao.CandidatureDao
 import com.postuli.app.data.data_sources.local.entities.CandidatureEntity
+import com.postuli.app.data.data_sources.local.entities.PendingOperationEntity
 import com.postuli.app.data.data_sources.notification.NotificationsLocales
 import com.postuli.app.data.data_sources.remote.PostuliApi
 import com.postuli.app.data.data_sources.remote.dto.CandidatureDto
 import com.postuli.app.data.data_sources.remote.dto.OffreCandidatureDto
+import com.postuli.app.data.data_sources.remote.dto.StatutRequestDto
 import com.postuli.app.domain.models.StatutCandidature
 import com.postuli.app.domain.models.SyncStatus
 import io.mockk.coEvery
@@ -34,8 +36,9 @@ class SynchronisationCandidaturesTest {
     private val dao = mockk<CandidatureDao>(relaxed = true)
     private val db = mockk<PostuliLocalDB>()
     private val notifications = mockk<NotificationsLocales>(relaxed = true)
+    private val api = mockk<PostuliApi>()
     private val synchronisation = SynchronisationCandidatures(
-        mockk<PostuliApi>(), db, dao, notifications, RappelsStore(DataStoreEnMemoire())
+        api, db, dao, notifications, RappelsStore(DataStoreEnMemoire())
     )
 
     init {
@@ -84,6 +87,23 @@ class SynchronisationCandidaturesTest {
         synchronisation.appliquerListeServeur(1, listOf(serveur(StatutCandidature.ACCEPTEE)), maintenant = 2)
 
         verify(exactly = 2) { notifications.decision(any()) }
+    }
+
+    @Test
+    fun `j'ai envoye en file d'attente - le numero de dossier part avec le statut`() = runBlocking {
+        val operation = PendingOperationEntity(
+            id = 5, etudiantId = 1, type = PendingOperationEntity.CHANGER_STATUT, offreId = 7,
+            payload = """{"offreId":7,"statut":"ENVOYEE_DECLAREE","numeroDossier":"ISETB-AAAAAA"}""", createdAt = 0
+        )
+        coEvery { dao.trouverOperations() } returns listOf(operation)
+        coEvery { dao.trouverCandidature(7) } returns locale(StatutCandidature.A_ENVOYER).copy(numeroDossier = null)
+        val envoye = slot<StatutRequestDto>()
+        coEvery { api.changerStatut(70, capture(envoye)) } returns serveur(StatutCandidature.ENVOYEE_DECLAREE)
+
+        synchronisation.envoyerOperationsEnAttente()
+
+        assertEquals(StatutRequestDto("ENVOYEE_DECLAREE", "ISETB-AAAAAA"), envoye.captured)
+        coVerify { dao.supprimerOperation(5) }
     }
 
     @Test

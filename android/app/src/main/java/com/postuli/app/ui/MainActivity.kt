@@ -198,13 +198,19 @@ class MainActivity : ComponentActivity() {
                             AutofillScreen(onRetour = { navController.popBackStack() })
                         }
                         composable(route = Screen.ProfilScreen.route) {
-                            ProfilScreen(onDeconnecte = {
-                                navController.navigate(Screen.ConnexionScreen.route) {
-                                    // Vide toute la pile : après la déconnexion, aucun écran protégé n'est accessible
-                                    popUpTo(navController.graph.id) { inclusive = true }
-                                    launchSingleTop = true
+                            ProfilScreen(
+                                onDeconnecte = {
+                                    navController.navigate(Screen.ConnexionScreen.route) {
+                                        // Vide toute la pile : après la déconnexion, aucun écran protégé n'est accessible
+                                        popUpTo(navController.graph.id) { inclusive = true }
+                                        launchSingleTop = true
+                                    }
+                                },
+                                // Correctif 07 : « Domaines suivis : aucun » → choisir ses domaines
+                                onChoisirDomaines = {
+                                    navController.navigate(Screen.PreferencesScreen.route) { launchSingleTop = true }
                                 }
-                            })
+                            )
                         }
                     }
                 }

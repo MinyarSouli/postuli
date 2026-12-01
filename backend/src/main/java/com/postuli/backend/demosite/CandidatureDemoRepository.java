@@ -17,6 +17,9 @@ public interface CandidatureDemoRepository extends JpaRepository<CandidatureDemo
 
 	boolean existsByNumero(String numero);
 
+	/** Candidatures reçues pour un appel, dans l'ordre d'arrivée (rattrapage des numéros, correctif 07). */
+	List<CandidatureDemo> findBySiteAndAppelIdOrderByRecueLeAsc(SiteDemo site, Long appelId);
+
 	/** Candidature reçue par son numéro de dossier (décision prise sur /demo/admin). */
 	Optional<CandidatureDemo> findByNumero(String numero);
 

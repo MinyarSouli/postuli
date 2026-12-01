@@ -9,6 +9,7 @@ import com.postuli.app.domain.models.SyncStatus
 import com.postuli.app.domain.use_cases.GetCandidaturesUseCase
 import com.postuli.app.domain.use_cases.GetDossierUseCase
 import com.postuli.app.domain.use_cases.GetEtudiantConnecteUseCase
+import com.postuli.app.domain.use_cases.NotificationsAutoriseesUseCase
 import com.postuli.app.domain.use_cases.RafraichirCandidaturesUseCase
 import com.postuli.app.domain.use_cases.SeDeconnecterUseCase
 import com.postuli.app.domain.use_cases.VerifierNouvellesOffresUseCase
@@ -29,7 +30,8 @@ class ProfilViewModel @Inject constructor(
     private val getDossierUseCase: GetDossierUseCase,
     private val getCandidaturesUseCase: GetCandidaturesUseCase,
     private val verifierNouvellesOffresUseCase: VerifierNouvellesOffresUseCase,
-    private val rafraichirCandidaturesUseCase: RafraichirCandidaturesUseCase
+    private val rafraichirCandidaturesUseCase: RafraichirCandidaturesUseCase,
+    private val notificationsAutoriseesUseCase: NotificationsAutoriseesUseCase
 ) : ViewModel() {
 
     private var dossierEnAttente = false
@@ -49,6 +51,8 @@ class ProfilViewModel @Inject constructor(
     private fun surveillerEnvois() {
         getDossierUseCase().onEach { result ->
             val complet = result.data ?: return@onEach
+            // Correctif 07 : domaines suivis, montrés dans le Profil (sans domaine, aucune nouvelle offre notifiée)
+            _state.value = _state.value.copy(domainesSuivis = complet.dossier?.domaines)
             // PENDING (pas encore envoyé) ou FAILED (refusé par le serveur) : dans les deux cas, effacé à la déconnexion
             dossierEnAttente = complet.dossier?.let { it.syncStatus != SyncStatus.SYNCED } == true ||
                 complet.documents.any { it.syncStatus != SyncStatus.SYNCED }
@@ -78,6 +82,11 @@ class ProfilViewModel @Inject constructor(
                 }
             }
         }.launchIn(viewModelScope)
+    }
+
+    /** À chaque retour sur le Profil : l'étudiante a peut-être changé l'autorisation dans les réglages. */
+    fun verifierNotifications() {
+        _state.value = _state.value.copy(notificationsAutorisees = notificationsAutoriseesUseCase())
     }
 
     fun verifierMaintenant() {

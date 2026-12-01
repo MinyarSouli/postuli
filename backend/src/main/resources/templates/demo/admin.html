@@ -4,8 +4,9 @@
 <body>
 <header th:replace="~{demo/fragments :: bandeau('ISET Démo · administration', '')}"></header>
 <main>
-  <p class="succes" th:if="${param.decide}">Décision enregistrée. Le surveillant de Postuli lit la page Résultats
-    tout de suite : l'étudiante est notifiée en quelques secondes.</p>
+  <p class="succes" th:if="${param.decide}"
+     th:text="|Décision enregistrée pour ${param.decide[0]} : ${decisionsParCode[param.decision[0]] ?: param.decision[0]}. Postuli la recopie dans la candidature qui porte ce numéro de dossier (envoi automatique, ou numéro lu par l'app après un envoi fait par l'étudiante) ; l'étudiante est notifiée en quelques secondes.|">
+    Décision enregistrée.</p>
   <p class="succes" th:if="${param.publie}">Appel publié. Le surveillant de Postuli lit la page des appels tout de suite :
     l'offre arrive dans l'app en quelques secondes.</p>
 

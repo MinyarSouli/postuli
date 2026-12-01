@@ -138,7 +138,7 @@ class SynchronisationCandidatures @Inject constructor(
         if (serveurId == null) return
         dao.compterEssai(operation.id)
         try {
-            val reponse = api.changerStatut(serveurId, StatutRequestDto(changement.statut))
+            val reponse = api.changerStatut(serveurId, StatutRequestDto(changement.statut, changement.numeroDossier))
             db.withTransaction {
                 dao.upsert(reponse.toCandidatureEntity(locale.etudiantId, System.currentTimeMillis()))
                 dao.supprimerOperation(operation.id)

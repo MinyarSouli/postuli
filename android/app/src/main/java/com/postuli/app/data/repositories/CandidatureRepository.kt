@@ -28,7 +28,7 @@ interface CandidatureRepository {
     suspend fun postuler(demandes: List<DemandeCandidature>): Int
 
     /** Demande un changement de statut ; il ne s'affiche comme acquis qu'après la réponse du serveur. */
-    suspend fun changerStatut(offreId: Long, statut: StatutCandidature)
+    suspend fun changerStatut(offreId: Long, statut: StatutCandidature, numeroDossier: String? = null)
 
     /** Retire une candidature refusée à sa création (elle n'existe pas sur le serveur). */
     suspend fun retirer(offreId: Long)

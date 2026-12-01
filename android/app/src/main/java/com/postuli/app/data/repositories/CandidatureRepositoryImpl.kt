@@ -92,7 +92,7 @@ class CandidatureRepositoryImpl @Inject constructor(
         return creees
     }
 
-    override suspend fun changerStatut(offreId: Long, statut: StatutCandidature) {
+    override suspend fun changerStatut(offreId: Long, statut: StatutCandidature, numeroDossier: String?) {
         val candidature = dao.trouverCandidature(offreId) ?: throw IllegalStateException("Candidature introuvable.")
         db.withTransaction {
             // Un seul changement en attente par candidature : le dernier choix de l'étudiante remplace le précédent
@@ -104,11 +104,18 @@ class CandidatureRepositoryImpl @Inject constructor(
                     etudiantId = candidature.etudiantId,
                     type = PendingOperationEntity.CHANGER_STATUT,
                     offreId = offreId,
-                    payload = gson.toJson(ChangementStatut(offreId, statut.name)),
+                    payload = gson.toJson(ChangementStatut(offreId, statut.name, numeroDossier)),
                     createdAt = System.currentTimeMillis()
                 )
             )
-            dao.upsert(candidature.copy(statutDemande = statut.name, syncStatus = SyncStatus.PENDING, messageErreur = null))
+            dao.upsert(
+                candidature.copy(
+                    statutDemande = statut.name,
+                    syncStatus = SyncStatus.PENDING,
+                    messageErreur = null,
+                    numeroDossier = numeroDossier ?: candidature.numeroDossier
+                )
+            )
         }
         SyncWorker.planifier(workManager)
     }

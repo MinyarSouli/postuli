@@ -83,6 +83,12 @@ class NotificationsLocales(private val context: Context) {
         )
     }
 
+    /**
+     * Vrai si le téléphone affiche les notifications de l'app (correctif 07) : autorisation POST_NOTIFICATIONS
+     * (Android 13+) ET notifications non coupées dans les réglages. Faux = rien ne s'affiche, sans erreur.
+     */
+    fun autorisees(): Boolean = NotificationManagerCompat.from(context).areNotificationsEnabled()
+
     /** Décision de l'établissement (correctif 06) : acceptée, refusée ou liste d'attente. */
     fun decision(candidature: Candidature) {
         val titre = when (candidature.statut) {

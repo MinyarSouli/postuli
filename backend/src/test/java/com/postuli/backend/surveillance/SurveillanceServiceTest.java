@@ -25,6 +25,8 @@ import com.postuli.backend.surveillance.dto.SiteSurveilleDto;
 import com.postuli.backend.surveillance.dto.SiteSurveilleRequestDto;
 import java.time.LocalDate;
 import java.util.List;
+import org.jsoup.Jsoup;
+import org.jsoup.nodes.Document;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -194,7 +196,9 @@ class SurveillanceServiceTest {
 	}
 
 	@Test
-	void offreDejaSaisieAlaMain_pasDeDoublon() throws Exception {
+	void vraiSite_offreDejaSaisieAlaMain_pasDeDoublonDeTitre() throws Exception {
+		// Pour un vrai site, un appel est reconnu par son titre (le faux site, lui, par son lien : correctif 07)
+		site = nouveauSite(ADRESSE_REELLE);
 		Offre manuelle = new Offre();
 		manuelle.setEtablissement(etablissement);
 		manuelle.setTitre("MASTÈRE PROFESSIONNEL EN GÉNIE LOGICIEL (FICTIF)".toLowerCase());
@@ -203,10 +207,73 @@ class SurveillanceServiceTest {
 		manuelle.setStatut(StatutOffre.OUVERTE);
 		offreRepository.save(manuelle);
 
-		ScanResultDto resultat = service.analyser(site, ScraperServiceTest.page("demo-iset-a-v1.html", ADRESSE));
+		ScanResultDto resultat = service.analyser(site, ScraperServiceTest.page("demo-iset-a-v1.html", ADRESSE_REELLE));
 
 		assertThat(resultat.offresCreees()).extracting(ScanResultDto.OffreDetecteeDto::titre)
 				.containsExactly("Mastère de recherche en données (fictif)");
+	}
+
+	/** Page du faux site avec une session par identifiant (même titre, liens différents). */
+	private static Document pageUnAppel(String titre, int... ids) {
+		StringBuilder html = new StringBuilder("<main>");
+		for (int id : ids) {
+			html.append("""
+					<article class="appel" data-id="%d">
+					  <h2 class="appel-titre">%s</h2>
+					  <span class="appel-type">Mastère professionnel</span> <span class="appel-domaine">informatique</span>
+					  <time class="appel-date-limite" datetime="2099-06-%02d">%02d/06/2099</time>
+					  <a class="bouton" href="/demo/iset-a/candidature?appel=%d">Postuler</a>
+					</article>""".formatted(id, titre, id, id, id));
+		}
+		return Jsoup.parse(html.append("</main>").toString(), ADRESSE);
+	}
+
+	@Test
+	void fauxSite_memeTitreNouvelleSession_nouvelleOffre() {
+		service.analyser(site, pageUnAppel("Mastère professionnel en Cloud Computing", 7));
+
+		// La page montre maintenant les deux sessions (même titre, autre date, autre lien)
+		ScanResultDto resultat = service.analyser(site, pageUnAppel("Mastère professionnel en Cloud Computing", 7, 10));
+
+		assertThat(resultat.offresCreees()).singleElement().satisfies(o -> assertThat(o.statut()).isEqualTo("OUVERTE"));
+		assertThat(offreRepository.findAll()).filteredOn(o -> o.getTitre().equals("Mastère professionnel en Cloud Computing"))
+				.extracting(Offre::getLienOfficiel).containsExactlyInAnyOrder(
+						"http://localhost:8080/demo/iset-a/candidature?appel=7", "http://localhost:8080/demo/iset-a/candidature?appel=10");
+	}
+
+	@Test
+	void fauxSite_offreResteeAValiderPourLeMemeLien_publieeEtNotifiee() {
+		Offre ancienne = new Offre();
+		ancienne.setEtablissement(etablissement);
+		ancienne.setTitre("Mastère professionnel en Cloud Computing");
+		ancienne.setType(TypeOffre.MASTERE_PRO);
+		ancienne.setDomaine("à préciser");
+		ancienne.setLienOfficiel("http://localhost:8080/demo/iset-a/candidature?appel=7");
+		ancienne.setStatut(StatutOffre.A_VALIDER);
+		ancienne.setSource(SourceOffre.SURVEILLANT);
+		Long id = offreRepository.save(ancienne).getId();
+
+		ScanResultDto resultat = service.analyser(site, pageUnAppel("Mastère professionnel en Cloud Computing", 7));
+
+		assertThat(resultat.offresCreees()).singleElement().satisfies(o -> assertThat(o.id()).isEqualTo(id));
+		Offre publiee = offreRepository.findById(id).orElseThrow();
+		assertThat(publiee.getStatut()).isEqualTo(StatutOffre.OUVERTE);
+		assertThat(publiee.getDomaine()).isEqualTo("informatique");
+		assertThat(publiee.getDateLimite()).isEqualTo(LocalDate.of(2099, 6, 7));
+		assertThat(evenements.stream(OffreOuverteEvent.class)).hasSize(1);
+		assertThat(offreRepository.count()).isEqualTo(1);
+	}
+
+	@Test
+	void rattrapage_empreinteDuFauxSiteRemiseAZero_prochainScanRelitTout() throws Exception {
+		service.analyser(site, ScraperServiceTest.page("demo-iset-a-v1.html", ADRESSE));
+		assertThat(service.analyser(site, ScraperServiceTest.page("demo-iset-a-v1.html", ADRESSE)).changementDetecte()).isFalse();
+
+		assertThat(service.relireSitesDemoAuProchainScan()).isEqualTo(1);
+
+		ScanResultDto relu = service.analyser(site, ScraperServiceTest.page("demo-iset-a-v1.html", ADRESSE));
+		assertThat(relu.changementDetecte()).isTrue();
+		assertThat(relu.offresCreees()).isEmpty();
 	}
 
 	@Test

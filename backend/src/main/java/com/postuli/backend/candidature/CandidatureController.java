@@ -54,6 +54,6 @@ public class CandidatureController {
 	@PatchMapping("/{id}/statut")
 	public CandidatureDto changerStatut(@AuthenticationPrincipal UtilisateurConnecte utilisateur,
 			@PathVariable Long id, @Valid @RequestBody StatutRequestDto requete) {
-		return candidatureService.changerStatut(utilisateur.id(), id, requete.statut());
+		return candidatureService.changerStatut(utilisateur.id(), id, requete.statut(), requete.numeroDossier());
 	}
 }

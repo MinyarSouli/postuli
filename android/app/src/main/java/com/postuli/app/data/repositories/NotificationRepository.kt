@@ -8,6 +8,9 @@ import com.postuli.app.domain.models.NouvelleOffre
  * Notifications locales des nouvelles offres (correctif 03), affichées par le téléphone lui-même.
  */
 interface NotificationRepository {
+    /** Vrai si les notifications de l'app peuvent s'afficher sur ce téléphone (correctif 07). */
+    fun notificationsAutorisees(): Boolean
+
     /** Affiche « Nouvelle offre pour toi », avec l'éligibilité de chaque offre ; ne fait rien si la liste est vide. */
     fun notifierNouvellesOffres(offres: List<NouvelleOffre>)
 

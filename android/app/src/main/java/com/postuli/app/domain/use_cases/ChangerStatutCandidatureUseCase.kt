@@ -16,7 +16,8 @@ import javax.inject.Inject
 class ChangerStatutCandidatureUseCase @Inject constructor(
     private val repository: CandidatureRepository
 ) {
-    operator fun invoke(offreId: Long, statut: StatutCandidature): Flow<Resource<Unit>> = flow {
+    /** [numeroDossier] : numéro lu sur la confirmation du site, gardé avec ENVOYEE_DECLAREE (correctif 07). */
+    operator fun invoke(offreId: Long, statut: StatutCandidature, numeroDossier: String? = null): Flow<Resource<Unit>> = flow {
         emit(Resource.Loading())
         val candidature = repository.trouverCandidature(offreId)?.toCandidature()
         if (candidature == null) {
@@ -28,7 +29,7 @@ class ChangerStatutCandidatureUseCase @Inject constructor(
             emit(Resource.Error("Passage de « ${candidature.statut.libelle} » à « ${statut.libelle} » impossible."))
             return@flow
         }
-        repository.changerStatut(offreId, statut)
+        repository.changerStatut(offreId, statut, numeroDossier)
         emit(Resource.Success(Unit))
     }
 }

@@ -7,6 +7,7 @@ import java.util.Optional;
 
 import org.springframework.data.jpa.repository.EntityGraph;
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Query;
 
 /** Accès aux candidatures ; l'offre et son établissement sont chargés dans la même requête (pas de N+1). */
 public interface CandidatureRepository extends JpaRepository<Candidature, Long> {
@@ -27,6 +28,14 @@ public interface CandidatureRepository extends JpaRepository<Candidature, Long> 
 	/** La candidature avec son offre (notification d'envoi confirmé). */
 	@EntityGraph(attributePaths = {"offre", "offre.etablissement"})
 	Optional<Candidature> findWithOffreById(Long id);
+
+	/** Candidatures envoyées sans numéro de dossier connu (rattrapage, correctif 07). */
+	@EntityGraph(attributePaths = {"offre", "etudiant"})
+	List<Candidature> findByNumeroDossierIsNullAndStatutIn(Collection<StatutCandidature> statuts);
+
+	/** Numéros de dossier déjà rattachés à une candidature. */
+	@Query("select c.numeroDossier from Candidature c where c.numeroDossier is not null")
+	List<String> numerosConnus();
 
 	/** Candidature envoyée automatiquement, retrouvée par le numéro de dossier du faux site (correctif 06). */
 	@EntityGraph(attributePaths = {"offre", "offre.etablissement"})

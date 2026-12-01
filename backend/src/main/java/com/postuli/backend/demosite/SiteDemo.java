@@ -32,6 +32,11 @@ public enum SiteDemo {
 		return segment;
 	}
 
+	/** Paramètre d'URL qui désigne l'appel dans le lien du formulaire, ex. « formation ». */
+	public String getParametreAppel() {
+		return parametreAppel;
+	}
+
 	/** Lien « Postuler » d'un appel, ex. /demo/iset-b/candidature?formation=3. */
 	public String lienCandidature(Long appelId) {
 		return "/demo/" + segment + "/candidature?" + parametreAppel + "=" + appelId;

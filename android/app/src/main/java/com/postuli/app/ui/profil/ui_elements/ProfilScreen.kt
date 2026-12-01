@@ -1,5 +1,8 @@
 package com.postuli.app.ui.profil.ui_elements
 
+import android.content.Context
+import android.content.Intent
+import android.provider.Settings
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -18,7 +21,10 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.Logout
+import androidx.compose.material.icons.outlined.Category
 import androidx.compose.material.icons.outlined.Email
+import androidx.compose.material.icons.outlined.Notifications
+import androidx.compose.material.icons.outlined.NotificationsOff
 import androidx.compose.material.icons.outlined.Refresh
 import androidx.compose.material.icons.outlined.School
 import androidx.compose.material3.AlertDialog
@@ -42,9 +48,12 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
+import androidx.lifecycle.compose.LifecycleResumeEffect
+import com.postuli.app.BuildConfig
 import com.postuli.app.domain.models.Etudiant
 import com.postuli.app.ui.profil.state_holder.ProfilViewModel
 
@@ -55,9 +64,16 @@ import com.postuli.app.ui.profil.state_holder.ProfilViewModel
 @Composable
 fun ProfilScreen(
     onDeconnecte: () -> Unit,
+    onChoisirDomaines: () -> Unit,
     viewModel: ProfilViewModel = hiltViewModel()
 ) {
     val state = viewModel.state.value
+    val contexte = LocalContext.current
+    // Au retour des réglages, l'autorisation a peut-être changé : on la relit à chaque reprise de l'écran
+    LifecycleResumeEffect(Unit) {
+        viewModel.verifierNotifications()
+        onPauseOrDispose { }
+    }
     var confirmerDeconnexion by rememberSaveable { mutableStateOf(false) }
 
     val deconnecte = rememberUpdatedState(onDeconnecte)
@@ -101,6 +117,17 @@ fun ProfilScreen(
                     LigneInfo(icone = Icons.Outlined.School, libelle = "Compte", valeur = libelleRole(etudiant.role))
                 }
                 Spacer(modifier = Modifier.height(24.dp))
+
+                // Correctif 07 (debug) : pourquoi une notification pourrait ne pas arriver
+                if (BuildConfig.DEBUG) {
+                    EtatNotifications(
+                        autorisees = state.notificationsAutorisees,
+                        domaines = state.domainesSuivis,
+                        onOuvrirReglages = { contexte.startActivity(reglagesNotifications(contexte)) },
+                        onChoisirDomaines = onChoisirDomaines
+                    )
+                    Spacer(modifier = Modifier.height(24.dp))
+                }
 
                 // Sans attendre la vérification automatique (30 s app ouverte, 15 min en arrière-plan)
                 OutlinedButton(
@@ -246,4 +273,67 @@ private fun libelleRole(role: String): String = when (role) {
     "ADMIN" -> "Administrateur"
     "ETUDIANT" -> "Étudiant"
     else -> role
+}
+
+/** Réglages des notifications de Postuli (Android 8+ : directement la page de l'app). */
+private fun reglagesNotifications(contexte: Context): Intent =
+    Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS).putExtra(Settings.EXTRA_APP_PACKAGE, contexte.packageName)
+
+/**
+ * Carte « Notifications » (debug, correctif 07) : autorisées ou bloquées (bouton vers les réglages), et domaines
+ * suivis (sans domaine, aucune nouvelle offre n'est notifiée : bouton vers les préférences).
+ */
+@Composable
+private fun EtatNotifications(
+    autorisees: Boolean?,
+    domaines: List<String>?,
+    onOuvrirReglages: () -> Unit,
+    onChoisirDomaines: () -> Unit
+) {
+    Card(
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow),
+        modifier = Modifier.fillMaxWidth()
+    ) {
+        Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Icon(
+                    if (autorisees == false) Icons.Outlined.NotificationsOff else Icons.Outlined.Notifications,
+                    contentDescription = null,
+                    tint = if (autorisees == false) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.primary
+                )
+                Spacer(modifier = Modifier.width(12.dp))
+                Text(
+                    text = when (autorisees) {
+                        true -> "Notifications : autorisées"
+                        false -> "Notifications : bloquées"
+                        null -> "Notifications : vérification…"
+                    },
+                    style = MaterialTheme.typography.bodyLarge,
+                    modifier = Modifier.weight(1f)
+                )
+                if (autorisees == false) {
+                    TextButton(onClick = onOuvrirReglages) { Text("Ouvrir les réglages") }
+                }
+            }
+            if (domaines != null) {
+                HorizontalDivider()
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Icon(Icons.Outlined.Category, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
+                    Spacer(modifier = Modifier.width(12.dp))
+                    Text(
+                        text = if (domaines.isEmpty()) {
+                            "Domaines suivis : aucun (aucune nouvelle offre ne sera notifiée)"
+                        } else {
+                            "Domaines suivis : " + domaines.joinToString(", ")
+                        },
+                        style = MaterialTheme.typography.bodyLarge,
+                        modifier = Modifier.weight(1f)
+                    )
+                    if (domaines.isEmpty()) {
+                        TextButton(onClick = onChoisirDomaines) { Text("Choisir") }
+                    }
+                }
+            }
+        }
+    }
 }

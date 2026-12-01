@@ -17,6 +17,8 @@ class NotificationRepositoryImpl @Inject constructor(
     private val notifications: NotificationsLocales
 ) : NotificationRepository {
 
+    override fun notificationsAutorisees(): Boolean = notifications.autorisees()
+
     override fun notifierNouvellesOffres(offres: List<NouvelleOffre>) {
         notifications.nouvellesOffres(offres)
     }

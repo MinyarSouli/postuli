@@ -122,12 +122,36 @@ public class SurveillanceService {
 			boolean demo = fauxSite.estFauxSite(site.getUrl());
 			List<String> domaines = new ArrayList<>(offreRepository.domainesConnus());
 			List<String> villes = new ArrayList<>(offreRepository.villesConnues());
+			// Faux site : un appel est identifié par son lien « Postuler » (correctif 07) ; vrais sites : par son titre
+			boolean parLien = demo && scraper.estStructuree(page);
 			for (AppelDetecte appel : scraper.detecter(page, site.getMotsCles())) {
-				if (offreRepository.existsByEtablissementIdAndTitreIgnoreCase(etablissementId, appel.titre())) {
+				Offre nouvelle = versOffre(appel, site, demo, domaines, villes);
+				Optional<Offre> connue = parLien && appel.lien() != null
+						? offreRepository.findFirstByEtablissementIdAndLienOfficielOrderByIdAsc(etablissementId, appel.lien())
+						: Optional.empty();
+				if (connue.isPresent()) {
+					Offre existante = connue.get();
+					// Offre restée A_VALIDER (détectée avant le correctif 03) : complétée et publiée si elle le peut
+					if (existante.getStatut() != StatutOffre.A_VALIDER || existante.getSource() != SourceOffre.SURVEILLANT
+							|| nouvelle.getStatut() != StatutOffre.OUVERTE) {
+						log.info("Appel ignoré : déjà connu (offre {}) « {} ».", existante.getId(), appel.titre());
+						continue;
+					}
+					completer(existante, nouvelle);
+					Offre publiee = offreRepository.save(existante);
+					log.info("Offre mise à jour {} « {} » ({}).", publiee.getId(), publiee.getTitre(), publiee.getStatut());
+					evenements.publishEvent(new OffreOuverteEvent(publiee.getId()));
+					creees.add(new OffreDetecteeDto(publiee.getId(), publiee.getTitre(), publiee.getStatut().name()));
 					continue;
 				}
-				Offre offre = offreRepository.save(versOffre(appel, site, demo, domaines, villes));
+				if (!parLien && offreRepository.existsByEtablissementIdAndTitreIgnoreCase(etablissementId, appel.titre())) {
+					log.info("Appel ignoré : déjà connu (même titre) « {} ».", appel.titre());
+					continue;
+				}
+				Offre offre = offreRepository.save(nouvelle);
 				domaines.add(offre.getDomaine());
+				log.info("Offre créée {} « {} » ({}), ville {}, domaine {}.", offre.getId(), offre.getTitre(),
+						offre.getStatut(), offre.villeEffective(), offre.getDomaine());
 				if (offre.getStatut() == StatutOffre.OUVERTE) {
 					evenements.publishEvent(new OffreOuverteEvent(offre.getId()));
 				}
@@ -139,6 +163,36 @@ public class SurveillanceService {
 		}
 		siteRepository.save(site);
 		return new ScanResultDto(site.getId(), changement, creees);
+	}
+
+	/** Recopie dans [existante] tout ce que la page donne maintenant (titre, dates, conditions, statut...). */
+	private static void completer(Offre existante, Offre lue) {
+		existante.setTitre(lue.getTitre());
+		existante.setType(lue.getType());
+		existante.setDomaine(lue.getDomaine());
+		existante.setVille(lue.getVille());
+		existante.setDateOuverture(lue.getDateOuverture());
+		existante.setDateLimite(lue.getDateLimite());
+		existante.setLienOfficiel(lue.getLienOfficiel());
+		existante.getConditions().clear();
+		lue.getConditions().forEach(c -> existante.addCondition(new ConditionOffre(c.getType(), c.getValeur(), c.getCible())));
+		existante.getPiecesRequises().clear();
+		lue.getPiecesRequises().forEach(p -> existante.addPieceRequise(p.getTypeDocument()));
+		existante.getFormuleScore().clear();
+		existante.getFormuleScore().putAll(lue.getFormuleScore());
+		existante.setSeuilAnneePrecedente(lue.getSeuilAnneePrecedente());
+		existante.setStatut(lue.getStatut());
+	}
+
+	/** Remet à zéro l'empreinte des sites du faux site : le prochain scan relit toute la page (rattrapage, dev). */
+	@Transactional
+	public int relireSitesDemoAuProchainScan() {
+		List<SiteSurveille> sites = siteRepository.findAll().stream()
+				.filter(site -> fauxSite.estFauxSite(site.getUrl()) && site.getDernierHash() != null)
+				.toList();
+		sites.forEach(site -> site.setDernierHash(null));
+		siteRepository.saveAll(sites);
+		return sites.size();
 	}
 
 	/**

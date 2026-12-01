@@ -78,10 +78,13 @@ fun AutofillScreen(
             state.formulaire?.let { pret ->
                 Column(modifier = Modifier.fillMaxSize()) {
                     BandeauInformation(
-                        when (val n = state.champsRemplis) {
-                            null -> "Chargement du formulaire officiel…"
-                            0 -> "Aucun champ reconnu sur cette page : remplis-la toi-même."
-                            else -> "$n champ(s) pré-rempli(s) depuis ton dossier. Vérifie chaque champ, " +
+                        when {
+                            // Correctif 07 : la page de confirmation du site a été lue
+                            state.numeroDossierLu != null -> "Candidature reçue par l'établissement " +
+                                "(dossier n° ${state.numeroDossierLu}). Touche « J'ai envoyé ma candidature » pour la suivre."
+                            state.champsRemplis == null -> "Chargement du formulaire officiel…"
+                            state.champsRemplis == 0 -> "Aucun champ reconnu sur cette page : remplis-la toi-même."
+                            else -> "${state.champsRemplis} champ(s) pré-rempli(s) depuis ton dossier. Vérifie chaque champ, " +
                                 "ajoute ce qui manque, puis envoie toi-même le formulaire."
                         }
                     )
@@ -89,6 +92,7 @@ fun AutofillScreen(
                         url = pret.formulaire.url,
                         script = scriptRemplissage(pret.valeurs),
                         onChampsRemplis = viewModel::onChampsRemplis,
+                        onPageChargee = viewModel::onPageChargee,
                         modifier = Modifier.weight(1f).fillMaxWidth()
                     )
                 }
@@ -132,7 +136,14 @@ fun AutofillScreen(
             onDismissRequest = { confirmerDeclaration = false },
             icon = { Icon(Icons.AutoMirrored.Outlined.Send, contentDescription = null) },
             title = { Text("As-tu envoyé le formulaire ?") },
-            text = { Text("Confirme seulement si tu as touché le bouton d'envoi du site et vu sa confirmation.") },
+            text = {
+                Text(
+                    state.numeroDossierLu?.let {
+                        "Le site a confirmé la réception (dossier n° $it). Ce numéro sera gardé avec ta candidature : " +
+                            "la décision de l'établissement pourra s'y afficher toute seule."
+                    } ?: "Confirme seulement si tu as touché le bouton d'envoi du site et vu sa confirmation."
+                )
+            },
             confirmButton = {
                 TextButton(onClick = {
                     confirmerDeclaration = false
@@ -158,9 +169,16 @@ private fun BandeauInformation(texte: String) {
 /** La page officielle ; à chaque chargement, le script de pré-remplissage est exécuté et renvoie le nombre de champs. */
 @SuppressLint("SetJavaScriptEnabled")
 @Composable
-private fun FormulaireWeb(url: String, script: String, onChampsRemplis: (Int) -> Unit, modifier: Modifier) {
+private fun FormulaireWeb(
+    url: String,
+    script: String,
+    onChampsRemplis: (Int) -> Unit,
+    onPageChargee: (String?) -> Unit,
+    modifier: Modifier
+) {
     val scriptActuel by rememberUpdatedState(script)
     val rappel by rememberUpdatedState(onChampsRemplis)
+    val pageChargee by rememberUpdatedState(onPageChargee)
     AndroidView(
         modifier = modifier,
         factory = { context ->
@@ -170,6 +188,8 @@ private fun FormulaireWeb(url: String, script: String, onChampsRemplis: (Int) ->
                 settings.domStorageEnabled = true
                 webViewClient = object : WebViewClient() {
                     override fun onPageFinished(vue: WebView, adresse: String?) {
+                        // Page de confirmation du site : son numéro de dossier est gardé (correctif 07)
+                        pageChargee(adresse)
                         vue.evaluateJavascript(scriptActuel) { resultat -> rappel(resultat?.toIntOrNull() ?: 0) }
                     }
                 }

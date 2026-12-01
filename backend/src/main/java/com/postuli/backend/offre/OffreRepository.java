@@ -1,6 +1,7 @@
 package com.postuli.backend.offre;
 
 import java.util.List;
+import java.util.Optional;
 
 import org.springframework.data.jpa.domain.Specification;
 import org.springframework.data.jpa.repository.EntityGraph;
@@ -29,6 +30,13 @@ public interface OffreRepository extends JpaRepository<Offre, Long>, JpaSpecific
 
 	/** Évite que le surveillant recrée une offre déjà connue (même établissement, même titre). */
 	boolean existsByEtablissementIdAndTitreIgnoreCase(Long etablissementId, String titre);
+
+	/**
+	 * Offre d'un établissement par son lien officiel (correctif 07) : sur le faux site, le lien « Postuler »
+	 * (?appel=13, ?formation=14) identifie un appel ; deux sessions de même titre sont deux offres.
+	 */
+	@EntityGraph(attributePaths = "etablissement")
+	Optional<Offre> findFirstByEtablissementIdAndLienOfficielOrderByIdAsc(Long etablissementId, String lienOfficiel);
 
 	/** Domaines déjà utilisés par les offres (correctif 06 : un domaine saisi autrement est ramené à celui-ci). */
 	@Query("select distinct o.domaine from Offre o")

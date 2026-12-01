@@ -17,6 +17,7 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -25,6 +26,7 @@ import org.springframework.transaction.annotation.Transactional;
  * Logique du faux site « ISET Démo » : appels publiés, candidatures reçues et confirmations.
  * Tout ce qu'il contient est FICTIF : il sert aux tests du surveillant (phase 15) et du remplissage (phase 17).
  */
+@Slf4j
 @Service
 @RequiredArgsConstructor
 public class DemoSiteService {
@@ -81,6 +83,8 @@ public class DemoSiteService {
 		appel.setCoefL3(formulaire.getCoefL3());
 		appel.setSeuilAnneePrecedente(formulaire.getSeuilAnneePrecedente());
 		AppelDemo enregistre = appelRepository.save(appel);
+		log.info("Appel publié {} « {} » sur {} ({}, domaine {}).", enregistre.getId(), enregistre.getTitre(),
+				enregistre.getSite().getNom(), enregistre.getVille(), enregistre.getDomaine());
 		evenements.publishEvent(new AppelDemoPublieEvent(enregistre.getSite()));
 		return AppelVue.depuis(enregistre, LocalDate.now());
 	}
@@ -133,6 +137,7 @@ public class DemoSiteService {
 		candidature.setDecision(decision);
 		candidature.setDecideLe(Instant.now());
 		candidatureRepository.save(candidature);
+		log.info("Décision enregistrée : {} → {}.", numero, decision.getLibelle());
 		evenements.publishEvent(new DecisionDemoEvent(candidature.getSite()));
 	}
 

@@ -144,6 +144,17 @@ class CandidatureServiceTest {
 	}
 
 	@Test
+	void envoiDeclare_avecLeNumeroLuParLApp_numeroGarde() {
+		CandidatureDto creee = candidatureService.postuler(amiraId, new CandidatureRequestDto(ouverte.getId(), null));
+
+		CandidatureDto declaree = candidatureService.changerStatut(amiraId, creee.id(), StatutCandidature.ENVOYEE_DECLAREE,
+				" ISETA-7KQ2ZD ");
+
+		assertThat(declaree.statut()).isEqualTo(StatutCandidature.ENVOYEE_DECLAREE);
+		assertThat(declaree.numeroDossier()).isEqualTo("ISETA-7KQ2ZD");
+	}
+
+	@Test
 	void postuler_refuseDoublonOffresInvisiblesFermeesOuHorsDelais() {
 		candidatureService.postuler(amiraId, new CandidatureRequestDto(ouverte.getId(), null));
 
