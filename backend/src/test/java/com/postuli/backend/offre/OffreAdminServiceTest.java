@@ -65,7 +65,7 @@ class OffreAdminServiceTest {
 		return new OffreRequestDto(etablissement.getId(), "Mastère complété (fictif)", TypeOffre.MASTERE_RECHERCHE,
 				"informatique", 20, LocalDate.now().minusDays(1), LocalDate.now().plusDays(30), "https://exemple.invalid",
 				statut, List.of(new ConditionRequestDto(TypeCondition.MOYENNE_MIN, "12", CibleCondition.MOY_L3)),
-				List.of(TypeDocument.CIN), Map.of("moy_l3", 1, "diviseur", 1), null);
+				List.of(TypeDocument.CIN), Map.of("moy_l3", 1, "diviseur", 1), null, null);
 	}
 
 	@Test

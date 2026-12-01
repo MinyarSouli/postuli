@@ -19,9 +19,10 @@ data class FiltresOffres(
      * non dépassée (une offre sans date limite compte comme ouverte).
      */
     fun accepte(offre: Offre, aujourdhui: LocalDate = LocalDate.now()): Boolean {
-        if (domaine != null && !domaine.equals(offre.domaine, ignoreCase = true)) return false
+        // Correctif 06 : noms comparés sans majuscules ni accents ; ville de l'offre
+        if (domaine != null && !memeLibelle(domaine, offre.domaine)) return false
         if (type != null && type != offre.type) return false
-        if (ville != null && !ville.equals(offre.etablissement.ville, ignoreCase = true)) return false
+        if (ville != null && !memeLibelle(ville, offre.ville)) return false
         if (ouvertesUniquement) {
             if (offre.statut != StatutOffre.OUVERTE) return false
             if (offre.dateLimite != null && offre.dateLimite.isBefore(aujourdhui)) return false

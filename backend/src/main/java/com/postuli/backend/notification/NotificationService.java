@@ -124,6 +124,37 @@ public class NotificationService {
 		return jetons.size();
 	}
 
+	@TransactionalEventListener(phase = TransactionPhase.AFTER_COMMIT)
+	@Transactional(propagation = Propagation.REQUIRES_NEW, readOnly = true)
+	public void surDecision(DecisionCandidatureEvent event) {
+		notifierDecision(event.candidatureId());
+	}
+
+	/** Décision de l'établissement lue par le surveillant → l'étudiante (correctif 06) ; nombre de téléphones visés. */
+	@Transactional(readOnly = true)
+	public int notifierDecision(Long candidatureId) {
+		Candidature candidature = candidatureRepository.findWithOffreById(candidatureId).orElse(null);
+		if (candidature == null) {
+			return 0;
+		}
+		String titre = switch (candidature.getStatut()) {
+			case ACCEPTEE -> "Candidature acceptée";
+			case REFUSEE -> "Candidature refusée";
+			case LISTE_ATTENTE -> "Liste d'attente";
+			default -> null;
+		};
+		if (titre == null) {
+			return 0;
+		}
+		List<String> jetons = jetonsDe(List.of(candidature.getEtudiant().getId()));
+		if (!jetons.isEmpty()) {
+			envoiPush.envoyer(jetons, new MessagePush(titre,
+					candidature.getOffre().getTitre() + " · " + candidature.getOffre().getEtablissement().getNom(),
+					Map.of("type", MessagePush.DECISION, "offreId", candidature.getOffre().getId().toString())));
+		}
+		return jetons.size();
+	}
+
 	private List<String> jetonsDe(List<Long> etudiantIds) {
 		if (etudiantIds.isEmpty()) {
 			return List.of();

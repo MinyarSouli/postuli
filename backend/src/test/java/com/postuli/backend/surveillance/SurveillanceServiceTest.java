@@ -118,6 +118,9 @@ class SurveillanceServiceTest {
 				.containsExactly(TypeDocument.CIN, TypeDocument.RELEVE_L3, TypeDocument.CV);
 		assertThat(offre.getFormuleScore()).containsEntry("moy_l1", 1.0).containsEntry("moy_l3", 2.0).containsEntry("diviseur", 4.0);
 		assertThat(offre.getSeuilAnneePrecedente()).isEqualTo(12.0);
+		// Correctif 06 : ville de l'offre lue sur la page
+		assertThat(offre.getVille()).isEqualTo("Sfax");
+		assertThat(offre.villeEffective()).isEqualTo("Sfax");
 
 		// Appel publié avant le correctif 03 : publié aussi (faux site), sans conditions ni formule
 		Offre ancien = offreRepository.findById(resultat.offresCreees().get(1).id()).orElseThrow();
@@ -125,6 +128,10 @@ class SurveillanceServiceTest {
 		assertThat(ancien.getType()).isEqualTo(TypeOffre.INGENIEUR);
 		assertThat(ancien.getConditions()).isEmpty();
 		assertThat(ancien.getFormuleScore()).isEmpty();
+		// « INFORMATIQUE » ramené à l'écriture connue ; Nabeul = ville de l'établissement, donc pas gardée
+		assertThat(ancien.getDomaine()).isEqualTo("informatique");
+		assertThat(ancien.getVille()).isNull();
+		assertThat(ancien.villeEffective()).isEqualTo("Nabeul");
 	}
 
 	@Test

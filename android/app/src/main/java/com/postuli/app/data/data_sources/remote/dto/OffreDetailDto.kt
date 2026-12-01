@@ -9,6 +9,8 @@ data class OffreDetailDto(
     val titre: String,
     val type: String?,
     val domaine: String?,
+    /** Ville de l'offre, ou celle de l'établissement (correctif 06). */
+    val ville: String?,
     val etablissement: EtablissementDto,
     val nbPlaces: Int?,
     val dateOuverture: String?,
@@ -34,6 +36,7 @@ fun OffreDetailDto.toOffreEntity(maintenant: Long, enCache: OffreEntity?): Offre
         etablissementId = etablissement.id,
         etablissementNom = etablissement.nom,
         etablissementVille = etablissement.ville,
+        ville = ville,
         etablissementSiteWeb = etablissement.siteWeb,
         nbPlaces = nbPlaces,
         dateOuverture = dateOuverture,

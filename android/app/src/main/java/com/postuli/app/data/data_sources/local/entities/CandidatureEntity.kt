@@ -33,7 +33,11 @@ data class CandidatureEntity(
     val syncStatus: SyncStatus,
     val messageErreur: String?,
     /** Heure (millisecondes) de la dernière lecture sur le serveur. */
-    val lastFetchedAt: Long
+    val lastFetchedAt: Long,
+    /** Numéro de dossier donné par le faux site à l'envoi automatique (correctif 06). */
+    val numeroDossier: String? = null,
+    /** Instant ISO de la décision de l'établissement (acceptée, refusée, liste d'attente), correctif 06. */
+    val dateDecision: String? = null
 )
 
 fun CandidatureEntity.toCandidature(): Candidature {
@@ -50,6 +54,10 @@ fun CandidatureEntity.toCandidature(): Candidature {
             runCatching { Instant.parse(texte).atZone(ZoneId.systemDefault()).toLocalDate() }.getOrNull()
         },
         syncStatus = syncStatus,
-        messageErreur = messageErreur
+        messageErreur = messageErreur,
+        numeroDossier = numeroDossier,
+        dateDecision = dateDecision?.let { texte ->
+            runCatching { Instant.parse(texte).atZone(ZoneId.systemDefault()).toLocalDate() }.getOrNull()
+        }
     )
 }

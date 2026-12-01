@@ -23,5 +23,7 @@ data class OffreDetail(
     /** Seuil d'admission de l'année précédente ; null s'il est inconnu (pas d'estimation possible). */
     val seuilAnneePrecedente: Double?,
     /** Moment où ce détail a été téléchargé pour la dernière fois (affiché « mis à jour il y a X »). */
-    val misAJourLe: Instant
+    val misAJourLe: Instant,
+    /** Ville de l'offre (correctif 06) ; par défaut celle de l'établissement. */
+    val ville: String = etablissement.ville
 )

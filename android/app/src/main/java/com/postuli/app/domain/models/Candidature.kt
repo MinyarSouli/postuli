@@ -23,7 +23,11 @@ data class Candidature(
     val dateEnvoi: LocalDate?,
     /** PENDING = en file d'attente ; FAILED = refusée par le serveur (voir messageErreur). */
     val syncStatus: SyncStatus,
-    val messageErreur: String?
+    val messageErreur: String?,
+    /** Numéro de dossier du faux site (envoi automatique, correctif 06). */
+    val numeroDossier: String? = null,
+    /** Jour de la décision de l'établissement (correctif 06). */
+    val dateDecision: LocalDate? = null
 ) {
     /** Vrai si le serveur n'a pas encore enregistré la candidature elle-même. */
     val enAttenteDeCreation: Boolean get() = serveurId == null && syncStatus == SyncStatus.PENDING
@@ -74,3 +78,20 @@ fun rappelsDus(candidatures: List<Candidature>, aujourdhui: LocalDate = LocalDat
         }
         RappelDateLimite(candidature, palier, restant)
     }
+
+/** Décisions de l'établissement (BF18) qui font l'objet d'une notification (correctif 06). */
+val STATUTS_DECISION = setOf(StatutCandidature.ACCEPTEE, StatutCandidature.REFUSEE, StatutCandidature.LISTE_ATTENTE)
+
+/**
+ * Candidatures dont le serveur annonce une décision NOUVELLE (correctif 06) : statut serveur ACCEPTEE, REFUSEE ou
+ * LISTE_ATTENTE, différent du statut connu sur le téléphone. Pas de notification pour une candidature encore inconnue
+ * du téléphone (première lecture après la connexion), ni pour un statut que l'étudiante a demandé elle-même.
+ */
+fun decisionsANotifier(locales: List<Candidature>, serveur: List<Candidature>): List<Candidature> {
+    val parOffre = locales.associateBy { it.offreId }
+    return serveur.filter { nouvelle ->
+        val locale = parOffre[nouvelle.offreId]
+        nouvelle.statut in STATUTS_DECISION && locale != null &&
+            locale.statut != nouvelle.statut && locale.statutDemande != nouvelle.statut
+    }
+}

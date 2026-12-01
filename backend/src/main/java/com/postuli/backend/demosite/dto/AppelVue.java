@@ -36,6 +36,8 @@ public class AppelVue {
 	String segment;
 	String titre;
 	String domaine;
+	/** Gouvernorat (correctif 06) ; null pour un appel publié avant. */
+	String ville;
 	String typeFormation;
 	/** Jour de publication (heure de Tunis) : date d'ouverture des candidatures. */
 	LocalDate dateOuverture;
@@ -76,7 +78,7 @@ public class AppelVue {
 
 	public static AppelVue depuis(AppelDemo appel, LocalDate aujourdhui) {
 		return new AppelVue(appel.getId(), appel.getSite().getNom(), appel.getSite().getSegment(), appel.getTitre(),
-				appel.getDomaine(), appel.getTypeFormation(), LocalDate.ofInstant(appel.getPublieLe(), TUNIS),
+				appel.getDomaine(), appel.getVille(), appel.getTypeFormation(), LocalDate.ofInstant(appel.getPublieLe(), TUNIS),
 				appel.getDateLimite(), appel.getDescription(), appel.estOuvert(aujourdhui),
 				appel.getSite().lienCandidature(appel.getId()), conditions(appel), pieces(appel), formule(appel),
 				nombre(appel.getSeuilAnneePrecedente()));

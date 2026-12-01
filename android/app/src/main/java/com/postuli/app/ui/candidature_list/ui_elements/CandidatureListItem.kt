@@ -87,7 +87,10 @@ fun CandidatureListItem(
             Text(
                 text = listOfNotNull(
                     candidature.dateLimite?.let { "Date limite : ${it.enFrancais()}" },
-                    candidature.dateEnvoi?.let { "Envoyée le ${it.enFrancais()}" }
+                    candidature.dateEnvoi?.let { "Envoyée le ${it.enFrancais()}" },
+                    // Correctif 06 : décision de l'établissement et numéro de dossier du faux site
+                    candidature.dateDecision?.let { "${candidature.statut.libelle} le ${it.enFrancais()}" },
+                    candidature.numeroDossier?.let { "dossier $it" }
                 ).joinToString(" · ").ifEmpty { "Date limite non précisée" },
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant

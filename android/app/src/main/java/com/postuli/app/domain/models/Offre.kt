@@ -13,7 +13,9 @@ data class Offre(
     val nbPlaces: Int?,
     val dateOuverture: LocalDate?,
     val dateLimite: LocalDate?,
-    val statut: StatutOffre?
+    val statut: StatutOffre?,
+    /** Ville de l'offre (correctif 06) ; par défaut celle de l'établissement. */
+    val ville: String = etablissement.ville
 )
 
 /** Nombre de jours avant la date limite (0 = aujourd'hui, négatif = dépassée), ou null sans date limite. */

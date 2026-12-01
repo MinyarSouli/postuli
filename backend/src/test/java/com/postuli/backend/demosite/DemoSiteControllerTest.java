@@ -58,7 +58,8 @@ class DemoSiteControllerTest {
 						.param("redoublementsMax", "0")
 						.param("pieces", "CIN", "CV")
 						.param("coefL1", "1").param("coefL2", "1").param("coefL3", "2")
-						.param("seuilAnneePrecedente", "12.25"))
+						.param("seuilAnneePrecedente", "12.25")
+						.param("ville", "Sfax"))
 				.andExpect(status().is3xxRedirection());
 
 		String admin = mockMvc.perform(get("/demo/admin")).andExpect(status().isOk())
@@ -77,7 +78,57 @@ class DemoSiteControllerTest {
 				.contains("data-piece=\"CIN\"").contains("data-piece=\"CV\"")
 				.contains("data-l3=\"2\"").contains("data-diviseur=\"4\"")
 				.contains("class=\"appel-seuil\" data-valeur=\"12.25\"")
-				.contains("/demo/iset-b/candidature?formation=");
+				.contains("/demo/iset-b/candidature?formation=")
+				.contains("<span class=\"appel-ville\">Sfax</span>");
+	}
+
+	@Test
+	void villeHorsDeLaListe_refusee_etDomaineDejaConnuGardeSonEcriture() throws Exception {
+		appelRepository.save(new AppelDemo(SiteDemo.ISET_A, "Appel déjà publié (fictif)", "génie civil",
+				"Mastère professionnel", LocalDate.now().plusDays(5), null));
+
+		String refus = mockMvc.perform(post("/demo/admin/appels").param("site", "ISET_A").param("titre", "Appel (fictif)")
+						.param("domaine", "informatique").param("typeFormation", "Mastère").param("ville", "Paris")
+						.param("dateLimite", LocalDate.now().plusDays(10).toString()).param("licences", "Licence de test"))
+				.andExpect(status().isOk()).andReturn().getResponse().getContentAsString();
+		assertThat(refus).contains("Choisis un gouvernorat de la liste");
+
+		mockMvc.perform(post("/demo/admin/appels").param("site", "ISET_A").param("titre", "Appel accepté (fictif)")
+						.param("domaine", "  GENIE civil ").param("typeFormation", "Mastère").param("ville", "Kébili")
+						.param("dateLimite", LocalDate.now().plusDays(10).toString()).param("licences", "Licence de test"))
+				.andExpect(status().is3xxRedirection());
+		assertThat(appelRepository.findAll()).filteredOn(a -> a.getTitre().equals("Appel accepté (fictif)"))
+				.singleElement().satisfies(a -> {
+					assertThat(a.getDomaine()).isEqualTo("génie civil");
+					assertThat(a.getVille()).isEqualTo("Kébili");
+				});
+	}
+
+	@Test
+	void decisionSurAdmin_publieeSurLaPageResultatsDuSite() throws Exception {
+		AppelDemo appel = appelRepository.save(new AppelDemo(SiteDemo.ISET_B, "Cycle de test (fictif)", "informatique",
+				"Cycle ingénieur", LocalDate.now().plusDays(3), null));
+		String numero = mockMvc.perform(post("/demo/iset-b/candidature").param("formationId", appel.getId().toString())
+						.param("nomFamille", "Test").param("prenomCandidat", "Fictive").param("courriel", "test@example.com")
+						.param("numCin", "00000000").param("naissance", "2004-03-12").param("tel", "00 000 000")
+						.param("diplome", "Licence de test").param("moy3", "14"))
+				.andReturn().getResponse().getRedirectedUrl().replaceAll(".*/", "");
+
+		assertThat(mockMvc.perform(get("/demo/iset-b/resultats")).andReturn().getResponse().getContentAsString())
+				.contains("Aucune décision publiée");
+
+		mockMvc.perform(post("/demo/admin/candidatures/" + numero + "/decision").param("decision", "ACCEPTEE"))
+				.andExpect(status().is3xxRedirection())
+				.andExpect(redirectedUrlPattern("/demo/admin?decide*"));
+
+		String resultats = mockMvc.perform(get("/demo/iset-b/resultats")).andExpect(status().isOk())
+				.andReturn().getResponse().getContentAsString();
+		assertThat(resultats).contains("data-numero=\"" + numero + "\" data-decision=\"ACCEPTEE\"").contains("Acceptée");
+		assertThat(mockMvc.perform(get("/demo/iset-a/resultats")).andReturn().getResponse().getContentAsString())
+				.doesNotContain(numero);
+		assertThat(mockMvc.perform(get("/demo/admin")).andReturn().getResponse().getContentAsString())
+				.contains(">Accepter</button>").contains(">Refuser</button>").contains("Liste d&#39;attente")
+				.contains("name=\"ville\"").contains("datalist");
 	}
 
 	@Test

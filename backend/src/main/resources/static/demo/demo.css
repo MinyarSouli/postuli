@@ -50,3 +50,7 @@ form .libelle { display: block; font-weight: 600; margin-bottom: 4px; }
 .aide { color: #555; font-size: 0.9em; }
 .appel h3 { font-size: 1em; margin: 12px 0 4px; }
 .appel ul { margin: 0 0 8px; padding-left: 20px; }
+
+/* Correctif 06 : boutons de décision sur /demo/admin */
+form.decision { display: inline-block; margin: 2px 4px 2px 0; }
+form.decision button { padding: 4px 8px; font-size: 0.85em; }

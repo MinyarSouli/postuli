@@ -2,6 +2,7 @@ package com.postuli.app.data.sync
 
 import androidx.room.withTransaction
 import com.postuli.app.data.data_sources.local.PostuliLocalDB
+import com.postuli.app.data.data_sources.local.RappelsStore
 import com.postuli.app.data.data_sources.local.dao.CandidatureDao
 import com.postuli.app.data.data_sources.local.entities.CandidatureEntity
 import com.postuli.app.data.data_sources.local.entities.ChangementStatut
@@ -18,8 +19,10 @@ import com.postuli.app.data.data_sources.remote.dto.EchecDto
 import com.postuli.app.data.data_sources.remote.dto.StatutRequestDto
 import com.postuli.app.data.data_sources.remote.dto.messageApi
 import com.postuli.app.data.data_sources.remote.dto.toCandidatureEntity
+import com.postuli.app.domain.models.Candidature
 import com.postuli.app.domain.models.StatutCandidature
 import com.postuli.app.domain.models.SyncStatus
+import com.postuli.app.domain.models.decisionsANotifier
 import retrofit2.HttpException
 import java.net.HttpURLConnection
 import javax.inject.Inject
@@ -36,7 +39,8 @@ class SynchronisationCandidatures @Inject constructor(
     private val api: PostuliApi,
     private val db: PostuliLocalDB,
     private val dao: CandidatureDao,
-    private val notifications: NotificationsLocales
+    private val notifications: NotificationsLocales,
+    private val notificationsDejaAffichees: RappelsStore
 ) {
 
     /** Envoie les opérations en attente ; renvoie l'étudiante concernée, ou null s'il n'y avait rien à envoyer. */
@@ -159,8 +163,14 @@ class SynchronisationCandidatures @Inject constructor(
      * et celles refusées à la création (FAILED sans id serveur), que l'étudiante peut encore voir et retirer.
      */
     suspend fun appliquerListeServeur(etudiantId: Long, liste: List<CandidatureDto>, maintenant: Long) {
+        var decisions = emptyList<Candidature>()
         val confirmees = db.withTransaction {
             val locales = dao.trouverCandidatures().associateBy { it.offreId }
+            // Décision de l'établissement depuis la dernière lecture (correctif 06) : notifiée après l'écriture
+            decisions = decisionsANotifier(
+                locales.values.map { it.toCandidature() },
+                liste.map { it.toCandidatureEntity(etudiantId, maintenant).toCandidature() }
+            )
             // Envoi confirmé par le site depuis la dernière lecture (BF23) : à notifier une fois la base à jour
             val nouvellementConfirmees = liste.filter { dto ->
                 val locale = locales[dto.offre.id]
@@ -180,6 +190,12 @@ class SynchronisationCandidatures @Inject constructor(
             nouvellementConfirmees
         }
         confirmees.forEach { notifications.envoiConfirme(it.toCandidatureEntity(etudiantId, maintenant).toCandidature()) }
+        // Une seule fois par candidature et par décision, même si deux lectures se croisent
+        decisions.forEach { candidature ->
+            if (notificationsDejaAffichees.premiereFois("decision:${candidature.offreId}:${candidature.statut.name}")) {
+                notifications.decision(candidature)
+            }
+        }
     }
 
     private fun garderSiAbsenteDuServeur(locale: CandidatureEntity): Boolean =

@@ -27,4 +27,8 @@ public interface CandidatureRepository extends JpaRepository<Candidature, Long> 
 	/** La candidature avec son offre (notification d'envoi confirmé). */
 	@EntityGraph(attributePaths = {"offre", "offre.etablissement"})
 	Optional<Candidature> findWithOffreById(Long id);
+
+	/** Candidature envoyée automatiquement, retrouvée par le numéro de dossier du faux site (correctif 06). */
+	@EntityGraph(attributePaths = {"offre", "offre.etablissement"})
+	Optional<Candidature> findByNumeroDossier(String numeroDossier);
 }

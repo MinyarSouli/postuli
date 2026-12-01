@@ -19,6 +19,8 @@ public class CandidatureMapper {
 				candidature.getStatut(),
 				candidature.getScoreCalcule(),
 				candidature.getDateEnvoi(),
-				candidature.getUpdatedAt());
+				candidature.getUpdatedAt(),
+				candidature.getNumeroDossier(),
+				candidature.getDateDecision());
 	}
 }

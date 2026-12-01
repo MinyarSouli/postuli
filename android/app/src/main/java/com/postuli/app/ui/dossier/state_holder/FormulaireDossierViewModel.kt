@@ -6,10 +6,13 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.postuli.app.common.Resource
 import com.postuli.app.domain.models.ChampDossier
+import com.postuli.app.domain.models.DOMAINES_DE_BASE
 import com.postuli.app.domain.models.Dossier
 import com.postuli.app.domain.models.FiltresOffres
 import com.postuli.app.domain.models.TypeOffre
 import com.postuli.app.domain.models.ValidationDossier
+import com.postuli.app.domain.models.libellesDistincts
+import com.postuli.app.domain.models.memeLibelle
 import com.postuli.app.domain.use_cases.GetDossierUseCase
 import com.postuli.app.domain.use_cases.GetOffresUseCase
 import com.postuli.app.domain.use_cases.ObserverReseauUseCase
@@ -170,7 +173,8 @@ class FormulaireDossierViewModel @Inject constructor(
         getOffresUseCase(FiltresOffres(ouvertesUniquement = false)).onEach { result ->
             val cache = result.data ?: return@onEach
             _state.value = _state.value.copy(
-                domainesSuggeres = cache.domainesDisponibles,
+                // Domaines de base + domaines des offres reçues, sans doublon d'écriture (correctif 06)
+                domainesSuggeres = libellesDistincts(DOMAINES_DE_BASE + cache.domainesDisponibles),
                 villesSuggerees = cache.villesDisponibles
             )
         }.launchIn(viewModelScope)
@@ -237,7 +241,7 @@ class FormulaireDossierViewModel @Inject constructor(
     /** Ajoute une valeur à la liste, sans doublon (majuscules ignorées) et sans valeur vide. */
     private fun ajouter(liste: List<String>, valeur: String): List<String> {
         val propre = valeur.trim()
-        if (propre.isEmpty() || liste.any { it.equals(propre, ignoreCase = true) }) return liste
+        if (propre.isEmpty() || liste.any { memeLibelle(it, propre) }) return liste
         return liste + propre
     }
 

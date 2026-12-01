@@ -55,6 +55,7 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.unit.dp
+import com.postuli.app.domain.models.memeLibelle
 import com.postuli.app.ui.BandeauEnregistrementLocal
 import com.postuli.app.ui.BandeauErreur
 import com.postuli.app.ui.BoutonPrincipal
@@ -244,7 +245,7 @@ fun EditeurListe(
     onRetirer: (String) -> Unit
 ) {
     var saisie by rememberSaveable { mutableStateOf("") }
-    val restantes = suggestions.filter { s -> valeurs.none { it.equals(s, ignoreCase = true) } }
+    val restantes = suggestions.filter { s -> valeurs.none { memeLibelle(it, s) } }
 
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
         TitreGroupe(titre)

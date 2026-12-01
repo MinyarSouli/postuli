@@ -1,8 +1,10 @@
 package com.postuli.backend.demosite.dto;
 
+import com.postuli.backend.demosite.GouvernoratsTunisie;
 import com.postuli.backend.demosite.SiteDemo;
 import com.postuli.backend.dossier.TypeDocument;
 import com.postuli.backend.offre.CibleCondition;
+import jakarta.validation.constraints.AssertTrue;
 import jakarta.validation.constraints.DecimalMax;
 import jakarta.validation.constraints.DecimalMin;
 import jakarta.validation.constraints.Max;
@@ -41,6 +43,9 @@ public class FormulaireAppel {
 	@NotBlank(message = "Obligatoire")
 	@Size(max = 100, message = "100 caractères maximum")
 	private String typeFormation = "Mastère professionnel";
+
+	/** Gouvernorat de la formation (correctif 06), Tunis par défaut. */
+	private String ville = GouvernoratsTunisie.PAR_DEFAUT;
 
 	@NotNull(message = "Obligatoire")
 	@DateTimeFormat(iso = DateTimeFormat.ISO.DATE)
@@ -83,6 +88,12 @@ public class FormulaireAppel {
 	@DecimalMin(value = "0", message = "Entre 0 et 20")
 	@DecimalMax(value = "20", message = "Entre 0 et 20")
 	private Double seuilAnneePrecedente = 12.0;
+
+	/** La ville doit être un des 24 gouvernorats. */
+	@AssertTrue(message = "Choisis un gouvernorat de la liste")
+	public boolean isVilleValide() {
+		return ville != null && GouvernoratsTunisie.LISTE.contains(ville);
+	}
 
 	/** Les licences saisies, sans lignes vides ni espaces autour. */
 	public List<String> listeLicences() {

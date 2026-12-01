@@ -191,6 +191,8 @@ class AutofillIntegrationTest {
 		assertThat(creee.statut()).isEqualTo(StatutCandidature.ENVOYEE_CONFIRMEE);
 		assertThat(creee.dateEnvoi()).isNotNull();
 		assertThat(creee.scoreCalcule()).isEqualTo(13.5);
+		// Correctif 06 : numéro de dossier gardé pour retrouver la décision sur la page Résultats
+		assertThat(creee.numeroDossier()).startsWith("ISETB-");
 		assertThat(candidatureDemoRepository.findTop20ByOrderByRecueLeDesc().get(0).getDonnees())
 				.containsEntry("numCin", "00000000");
 		assertThat(evenements.stream(EnvoiConfirmeEvent.class)).hasSize(1);

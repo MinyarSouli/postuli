@@ -1,0 +1,23 @@
+<!DOCTYPE html>
+<html lang="fr" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{demo/fragments :: tete('Résultats')}"></head>
+<body>
+<header th:replace="~{demo/fragments :: bandeau(${site.nom}, '')}"></header>
+<main>
+  <h2>Résultats des candidatures</h2>
+  <p>Décisions de l'établissement, par numéro de dossier (données FICTIVES).</p>
+  <p th:if="${#lists.isEmpty(resultats)}">Aucune décision publiée pour le moment.</p>
+  <!-- Une ligne <tr class="resultat"> par décision : structure stable, lue par le surveillant de Postuli
+       (data-numero, data-decision = ACCEPTEE, REFUSEE ou LISTE_ATTENTE, time[datetime] = instant ISO). -->
+  <table th:unless="${#lists.isEmpty(resultats)}">
+    <tr><th>Numéro de dossier</th><th>Formation</th><th>Décision</th><th>Date</th></tr>
+    <tr class="resultat" th:each="r : ${resultats}" th:attr="data-numero=${r.numero},data-decision=${r.decision}">
+      <td class="resultat-numero" th:text="${r.numero}">ISETA-7KQ2ZD</td>
+      <td th:text="${r.appelTitre}">Formation</td>
+      <td class="resultat-decision" th:text="${r.libelle}">Acceptée</td>
+      <td><time th:attr="datetime=${r.decideLeIso}" th:text="${r.decideLe}">02/12/2026 10:15</time></td>
+    </tr>
+  </table>
+</main>
+</body>
+</html>

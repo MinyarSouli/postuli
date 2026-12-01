@@ -4,8 +4,8 @@ import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.security.MessageDigest;
 import java.security.NoSuchAlgorithmException;
-import java.text.Normalizer;
 import java.time.Duration;
+import java.time.Instant;
 import java.time.LocalDate;
 import java.time.format.DateTimeFormatter;
 import java.time.format.DateTimeParseException;
@@ -15,11 +15,11 @@ import java.util.HexFormat;
 import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
 import java.util.List;
-import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
+import com.postuli.backend.common.Libelles;
 import org.jsoup.Jsoup;
 import org.jsoup.nodes.Document;
 import org.jsoup.nodes.Element;
@@ -105,6 +105,7 @@ public class ScraperService {
 			Element domaine = article.selectFirst(".appel-domaine");
 			Element type = article.selectFirst(".appel-type");
 			Element seuil = article.selectFirst(".appel-seuil[data-valeur]");
+			Element ville = article.selectFirst(".appel-ville");
 			appels.add(new AppelDetecte(
 					couper(titre.text()),
 					lienPostuler(article),
@@ -116,9 +117,36 @@ public class ScraperService {
 					conditions(article),
 					article.select(".appel-pieces [data-piece]").eachAttr("data-piece"),
 					formule(article),
-					seuil == null ? null : nombre(seuil.attr("data-valeur"))));
+					seuil == null ? null : nombre(seuil.attr("data-valeur")),
+					ville == null ? null : ville.text().trim()));
 		}
 		return appels;
+	}
+
+	/**
+	 * Lignes d'une page Résultats (correctif 06) : un tr.resultat par décision, avec data-numero, data-decision et
+	 * time[datetime] (instant ISO). Les lignes sans numéro ou sans décision sont ignorées.
+	 */
+	public List<ResultatLu> lireResultats(Document page) {
+		List<ResultatLu> resultats = new ArrayList<>();
+		for (Element ligne : page.select("tr.resultat[data-numero][data-decision]")) {
+			String numero = ligne.attr("data-numero").trim();
+			String decision = ligne.attr("data-decision").trim();
+			if (numero.isEmpty() || decision.isEmpty()) {
+				continue;
+			}
+			Element date = ligne.selectFirst("time[datetime]");
+			resultats.add(new ResultatLu(numero, decision, date == null ? null : instant(date.attr("datetime"))));
+		}
+		return resultats;
+	}
+
+	private static Instant instant(String texte) {
+		try {
+			return Instant.parse(texte.trim());
+		} catch (DateTimeParseException e) {
+			return null;
+		}
 	}
 
 	private static List<AppelDetecte.ConditionLue> conditions(Element article) {
@@ -218,10 +246,6 @@ public class ScraperService {
 
 	/** « Mastère » et « MASTERE » deviennent « mastere » : la comparaison ignore majuscules et accents. */
 	static String normaliser(String texte) {
-		return Normalizer.normalize(texte == null ? "" : texte, Normalizer.Form.NFD)
-				.replaceAll("\\p{M}+", "")
-				.toLowerCase(Locale.ROOT)
-				.replaceAll("\\s+", " ")
-				.trim();
+		return Libelles.cle(texte);
 	}
 }

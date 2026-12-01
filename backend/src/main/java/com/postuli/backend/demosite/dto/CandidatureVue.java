@@ -20,10 +20,16 @@ public class CandidatureVue {
 	String recueLe;
 	/** Nom du champ du formulaire → valeur reçue. */
 	Map<String, Object> donnees;
+	/** Décision de l'établissement (correctif 06), ex. « Acceptée » ; null tant qu'elle n'est pas prise. */
+	String decision;
+	/** Date de la décision, heure de Tunis ; null sans décision. */
+	String decideLe;
 
 	public static CandidatureVue depuis(CandidatureDemo candidature) {
 		return new CandidatureVue(candidature.getNumero(), candidature.getSite().getNom(),
 				candidature.getSite().getSegment(), candidature.getAppel().getTitre(),
-				FORMAT.format(candidature.getRecueLe()), candidature.getDonnees());
+				FORMAT.format(candidature.getRecueLe()), candidature.getDonnees(),
+				candidature.getDecision() == null ? null : candidature.getDecision().getLibelle(),
+				candidature.getDecideLe() == null ? null : FORMAT.format(candidature.getDecideLe()));
 	}
 }

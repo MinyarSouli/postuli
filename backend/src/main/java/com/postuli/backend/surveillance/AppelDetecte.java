@@ -13,10 +13,11 @@ import java.util.Map;
  * @param conditions   conditions lues : codes de l'API (LICENCE_ACCEPTEE, MOYENNE_MIN...), pas encore vérifiés
  * @param pieces       codes des pièces demandées (CIN, CV...), pas encore vérifiés
  * @param formule      formule au format de formule_score (moy_l1, moy_l2, moy_l3, diviseur), vide si absente
+ * @param ville        ville de la formation (.appel-ville, correctif 06), null si la page ne la donne pas
  */
 public record AppelDetecte(String titre, String lien, LocalDate dateLimite, String domaine, String texte,
 		String typeTexte, LocalDate dateOuverture, List<ConditionLue> conditions, List<String> pieces,
-		Map<String, Object> formule, Double seuil) {
+		Map<String, Object> formule, Double seuil, String ville) {
 
 	/** Une condition telle qu'écrite sur la page : type, valeur et cible (null sauf pour MOYENNE_MIN). */
 	public record ConditionLue(String type, String valeur, String cible) {
@@ -24,6 +25,7 @@ public record AppelDetecte(String titre, String lien, LocalDate dateLimite, Stri
 
 	/** Appel lu sur une page quelconque : titre, lien, date limite et domaine seulement. */
 	public static AppelDetecte simple(String titre, String lien, LocalDate dateLimite, String domaine, String texte) {
-		return new AppelDetecte(titre, lien, dateLimite, domaine, texte, null, null, List.of(), List.of(), Map.of(), null);
+		return new AppelDetecte(titre, lien, dateLimite, domaine, texte, null, null, List.of(), List.of(), Map.of(), null,
+				null);
 	}
 }

@@ -14,6 +14,7 @@ import com.postuli.app.R
 import com.postuli.app.domain.models.Candidature
 import com.postuli.app.domain.models.NouvelleOffre
 import com.postuli.app.domain.models.RappelDateLimite
+import com.postuli.app.domain.models.StatutCandidature
 import com.postuli.app.domain.models.StatutEligibilite
 
 /**
@@ -82,6 +83,22 @@ class NotificationsLocales(private val context: Context) {
         )
     }
 
+    /** Décision de l'établissement (correctif 06) : acceptée, refusée ou liste d'attente. */
+    fun decision(candidature: Candidature) {
+        val titre = when (candidature.statut) {
+            StatutCandidature.ACCEPTEE -> "🎉 Candidature acceptée – ${candidature.offreTitre}"
+            StatutCandidature.REFUSEE -> "Candidature refusée – ${candidature.offreTitre}"
+            StatutCandidature.LISTE_ATTENTE -> "Liste d'attente – ${candidature.offreTitre}"
+            else -> return
+        }
+        afficher(
+            Canal.CANDIDATURES,
+            ID_DECISION + candidature.offreId.toInt(),
+            titre,
+            "${candidature.etablissement} a publié sa décision. Ouvre l'app pour voir ta candidature."
+        )
+    }
+
     /** Message push reçu de FCM ; type = NOUVELLE_OFFRE, RAPPEL_DATE_LIMITE ou ENVOI_CONFIRME (contrat du serveur). */
     fun messageRecu(type: String?, titre: String, texte: String) {
         val canal = when (type) {
@@ -118,5 +135,6 @@ class NotificationsLocales(private val context: Context) {
         const val ID_NOUVELLES_OFFRES = 1
         const val ID_RAPPEL = 100_000
         const val ID_CONFIRMATION = 200_000
+        const val ID_DECISION = 300_000
     }
 }

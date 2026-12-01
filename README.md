@@ -141,9 +141,9 @@ En ligne de commande :
 
 Aucune étape dans Postman :
 
-1. Se connecter dans l'application ; le dossier est complet, avec au moins une préférence (ex. domaine « informatique »).
-2. Publier un nouvel appel sur `http://localhost:8080/demo/admin`, avec ses conditions, ses pièces et sa formule
-   (valeurs fictives proposées par défaut).
+1. Se connecter dans l'application ; le dossier est complet, avec au moins un domaine dans ses préférences (ex. « informatique »).
+2. Publier un nouvel appel sur `http://localhost:8080/demo/admin`, avec sa ville (gouvernorat), son domaine, ses
+   conditions, ses pièces et sa formule (valeurs fictives proposées par défaut).
 3. Le surveillant lit tout de suite la page des appels et publie l'offre (site de démonstration).
 4. Dans les 30 secondes (application ouverte), une notification « Nouvelle offre pour toi » arrive ; l'application
    affiche l'offre avec son éligibilité, son score et les chances. Profil → **Vérifier maintenant** pour ne pas attendre.
@@ -151,7 +151,9 @@ Aucune étape dans Postman :
    le statut passe à « Envoyée · confirmée » et la candidature apparaît sur `/demo/admin`. Sinon la candidature reste
    « À envoyer » et l'application explique pourquoi (pièce manquante, dossier incomplet ; « Postuler » est désactivé
    pour une offre « Non éligible »).
-6. Mode avion : les données restent visibles. Une modification du dossier est envoyée au retour du réseau.
+6. Sur `/demo/admin`, l'établissement **accepte** la candidature : la page Résultats du faux site est lue tout de
+   suite, la candidature passe à « Acceptée » et l'application affiche « 🎉 Candidature acceptée – … ».
+7. Mode avion : les données restent visibles. Une modification du dossier est envoyée au retour du réseau.
 
 ## Limites assumées
 

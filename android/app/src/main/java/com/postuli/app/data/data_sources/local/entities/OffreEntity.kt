@@ -41,7 +41,9 @@ data class OffreEntity(
     /** Heure (millisecondes) de la dernière mise à jour de la liste qui contenait cette offre. */
     val lastFetchedAt: Long,
     /** Heure (millisecondes) du dernier téléchargement du détail ; null = détail jamais téléchargé. */
-    val detailFetchedAt: Long?
+    val detailFetchedAt: Long?,
+    /** Ville de l'offre (correctif 06, base version 4) ; null = ville de l'établissement. */
+    val ville: String? = null
 )
 
 fun OffreEntity.toOffre(): Offre {
@@ -54,7 +56,8 @@ fun OffreEntity.toOffre(): Offre {
         nbPlaces = nbPlaces,
         dateOuverture = dateOuverture?.let { LocalDate.parse(it) },
         dateLimite = dateLimite?.let { LocalDate.parse(it) },
-        statut = StatutOffre.depuis(statut)
+        statut = StatutOffre.depuis(statut),
+        ville = ville ?: etablissementVille
     )
 }
 
@@ -79,7 +82,8 @@ fun OffreEntity.toOffreDetail(): OffreDetail? {
         piecesRequises = pieces,
         formuleScore = formule,
         seuilAnneePrecedente = seuilAnneePrecedente,
-        misAJourLe = Instant.ofEpochMilli(telechargeLe)
+        misAJourLe = Instant.ofEpochMilli(telechargeLe),
+        ville = ville ?: etablissementVille
     )
 }
 

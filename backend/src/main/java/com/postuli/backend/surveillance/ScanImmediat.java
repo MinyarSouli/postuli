@@ -1,6 +1,7 @@
 package com.postuli.backend.surveillance;
 
 import com.postuli.backend.demosite.AppelDemoPublieEvent;
+import com.postuli.backend.demosite.DecisionDemoEvent;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
@@ -14,6 +15,7 @@ import org.springframework.transaction.event.TransactionalEventListener;
  * est scannée tout de suite, sans attendre la tâche planifiée.
  * - AFTER_COMMIT : l'appel est déjà en base quand la page est lue ;
  * - @Async : la page d'administration répond sans attendre la fin du scan.
+ * Correctif 06 : de même, une décision prise sur /demo/admin fait lire tout de suite la page Résultats du site.
  * Désactivé avec la tâche planifiée (postuli.surveillance.active: false, pendant les tests).
  */
 @Slf4j
@@ -23,6 +25,7 @@ import org.springframework.transaction.event.TransactionalEventListener;
 public class ScanImmediat {
 
 	private final SurveillanceService surveillanceService;
+	private final ResultatsService resultatsService;
 
 	@Async
 	@TransactionalEventListener(phase = TransactionPhase.AFTER_COMMIT)
@@ -32,6 +35,19 @@ public class ScanImmediat {
 				surveillanceService.scanner(siteId);
 			} catch (RuntimeException e) {
 				log.warn("Surveillant : scan immédiat du site {} impossible : {}", siteId, e.getMessage());
+			}
+		}
+	}
+
+	/** Correctif 06 : une décision sur /demo/admin → lecture immédiate de la page Résultats du site. */
+	@Async
+	@TransactionalEventListener(phase = TransactionPhase.AFTER_COMMIT)
+	public void decisionPrise(DecisionDemoEvent evenement) {
+		for (Long siteId : surveillanceService.idsSitesDemo(evenement.site())) {
+			try {
+				resultatsService.scanner(siteId);
+			} catch (RuntimeException e) {
+				log.warn("Surveillant : lecture immédiate des résultats du site {} impossible : {}", siteId, e.getMessage());
 			}
 		}
 	}

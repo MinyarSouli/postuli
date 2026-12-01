@@ -63,6 +63,19 @@ class ScraperServiceTest {
 	}
 
 	@Test
+	void villeEtPageResultats_lues() throws IOException {
+		List<AppelDetecte> appels = scraper.detecter(
+				page("demo-iset-b-conditions.html", "http://localhost:8080/demo/iset-b/appels"), List.of("mastère", "ingénieur"));
+		assertThat(appels).extracting(AppelDetecte::ville).containsExactly("Sfax", "Nabeul");
+
+		List<ResultatLu> resultats = scraper.lireResultats(page("demo-resultats.html", "http://localhost:8080/"));
+		// La ligne sans numéro est ignorée ; la décision inconnue est lue telle quelle (ResultatsService l'écarte)
+		assertThat(resultats).extracting(ResultatLu::numero).containsExactly("ISETB-AAAAAA", "ISETB-BBBBBB", "ISETB-CCCCCC");
+		assertThat(resultats.get(0).decision()).isEqualTo("ACCEPTEE");
+		assertThat(resultats.get(0).decideLe()).isEqualTo(java.time.Instant.parse("2026-12-02T09:15:00Z"));
+	}
+
+	@Test
 	void motsCles_majusculesEtAccentsIgnores_etFiltrage() throws IOException {
 		Document page = page("demo-iset-a-v2.html", "http://localhost:8080/demo/iset-a/appels");
 

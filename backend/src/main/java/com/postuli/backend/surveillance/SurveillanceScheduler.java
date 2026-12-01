@@ -19,6 +19,7 @@ import org.springframework.stereotype.Component;
 public class SurveillanceScheduler {
 
 	private final SurveillanceService surveillanceService;
+	private final ResultatsService resultatsService;
 
 	@Scheduled(fixedDelayString = "${postuli.surveillance.intervalle:PT15M}",
 			initialDelayString = "${postuli.surveillance.delai-initial:PT1M}")
@@ -28,6 +29,14 @@ public class SurveillanceScheduler {
 				surveillanceService.scanner(siteId);
 			} catch (RuntimeException e) {
 				log.warn("Surveillant : scan du site {} impossible : {}", siteId, e.getMessage());
+			}
+		}
+		// Correctif 06 : décisions publiées sur les pages Résultats
+		for (Long siteId : resultatsService.idsSitesAvecResultats()) {
+			try {
+				resultatsService.scanner(siteId);
+			} catch (RuntimeException e) {
+				log.warn("Surveillant : lecture des résultats du site {} impossible : {}", siteId, e.getMessage());
 			}
 		}
 	}

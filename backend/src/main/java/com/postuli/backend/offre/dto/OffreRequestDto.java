@@ -12,10 +12,12 @@ import jakarta.validation.constraints.AssertTrue;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.PositiveOrZero;
+import jakarta.validation.constraints.Size;
 
 /**
  * Corps de POST /api/v1/admin/offres (création d'une offre par l'administrateur, BF11).
  * La source n'est pas dans la requête : une offre créée ici est toujours MANUELLE.
+ * ville (facultative, correctif 06) : ville de l'offre si elle diffère de celle de l'établissement.
  */
 public record OffreRequestDto(
 		@NotNull(message = "est obligatoire") Long etablissementId,
@@ -30,7 +32,8 @@ public record OffreRequestDto(
 		List<@Valid @NotNull ConditionRequestDto> conditions,
 		List<@NotNull TypeDocument> piecesRequises,
 		Map<String, Object> formuleScore,
-		@PositiveOrZero(message = "ne peut pas être négatif") Double seuilAnneePrecedente) {
+		@PositiveOrZero(message = "ne peut pas être négatif") Double seuilAnneePrecedente,
+		@Size(max = 100, message = "100 caractères maximum") String ville) {
 
 	/** La date limite ne peut pas précéder la date d'ouverture. */
 	@AssertTrue(message = "la date limite doit être postérieure ou égale à la date d'ouverture")

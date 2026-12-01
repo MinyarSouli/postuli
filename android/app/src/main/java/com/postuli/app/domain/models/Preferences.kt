@@ -2,16 +2,15 @@ package com.postuli.app.domain.models
 
 /**
  * Une offre correspond-elle aux préférences de l'étudiante (BF22) ? Même règle que le serveur
- * (CorrespondancePreferences) : au moins une préférence renseignée ; chaque liste remplie (domaines, types, villes)
- * doit contenir la valeur de l'offre ; une liste vide ne filtre pas ; majuscules ignorées.
- * Le serveur s'arrête là ; le téléphone ajoute l'éligibilité (voir aSignaler).
+ * (CorrespondancePreferences) : le DOMAINE de l'offre doit être dans les domaines choisis (correctif 06 : aucun
+ * domaine choisi = aucune notification, un nouveau domaine n'est notifié que s'il a été ajouté) ; types et villes :
+ * une liste remplie doit contenir la valeur de l'offre, une liste vide ne filtre pas. Noms comparés sans majuscules
+ * ni accents ; ville de l'offre. Le serveur s'arrête là ; le téléphone ajoute l'éligibilité (voir aSignaler).
  */
 fun correspondAuxPreferences(offre: Offre, dossier: Dossier): Boolean {
-    if (dossier.domaines.isEmpty() && dossier.typesSouhaites.isEmpty() && dossier.villes.isEmpty()) return false
-    val domaineOk = dossier.domaines.isEmpty() || dossier.domaines.any { it.trim().equals(offre.domaine?.trim(), ignoreCase = true) }
+    val domaineOk = dossier.domaines.any { memeLibelle(it, offre.domaine) }
     val typeOk = dossier.typesSouhaites.isEmpty() || offre.type in dossier.typesSouhaites
-    val villeOk = dossier.villes.isEmpty() ||
-        dossier.villes.any { it.trim().equals(offre.etablissement.ville.trim(), ignoreCase = true) }
+    val villeOk = dossier.villes.isEmpty() || dossier.villes.any { memeLibelle(it, offre.ville) }
     return domaineOk && typeOk && villeOk
 }
 

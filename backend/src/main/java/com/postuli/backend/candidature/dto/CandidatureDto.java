@@ -11,5 +11,9 @@ public record CandidatureDto(
 		StatutCandidature statut,
 		Double scoreCalcule,
 		Instant dateEnvoi,
-		Instant updatedAt) {
+		Instant updatedAt,
+		/** Numéro de dossier du faux site (envoi automatique), null sinon (correctif 06). */
+		String numeroDossier,
+		/** Date de la décision de l'établissement lue sur sa page Résultats, null sinon. */
+		Instant dateDecision) {
 }

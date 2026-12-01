@@ -55,6 +55,14 @@ public class CandidatureDemo {
 	@Column(name = "recue_le", nullable = false)
 	private Instant recueLe;
 
+	/** Décision de l'établissement (correctif 06) ; null tant qu'elle n'est pas prise. */
+	@Enumerated(EnumType.STRING)
+	@Column(length = 20)
+	private DecisionDemo decision;
+
+	@Column(name = "decide_le")
+	private Instant decideLe;
+
 	public CandidatureDemo(SiteDemo site, AppelDemo appel, String numero, Map<String, Object> donnees) {
 		this.site = site;
 		this.appel = appel;

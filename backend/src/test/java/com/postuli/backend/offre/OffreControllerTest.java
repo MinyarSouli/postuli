@@ -40,7 +40,7 @@ class OffreControllerTest {
 	@Test
 	void liste_transmetLesFiltresEtRenvoieLeJson() throws Exception {
 		OffreResumeDto offre = new OffreResumeDto(3L, "Mastère de test (fictif)", TypeOffre.MASTERE_PRO, "informatique",
-				new EtablissementResumeDto(1L, "Institut Test (fictif)", "Nabeul"), 30,
+				"Nabeul", new EtablissementResumeDto(1L, "Institut Test (fictif)", "Nabeul"), 30,
 				LocalDate.of(2026, 6, 1), LocalDate.of(2026, 7, 15), StatutOffre.OUVERTE, null);
 		when(offreService.listerOffres(any(), any(), any(), eq(true))).thenReturn(List.of(offre));
 

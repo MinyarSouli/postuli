@@ -66,6 +66,14 @@ public class Candidature {
 	@Column(name = "date_envoi")
 	private Instant dateEnvoi;
 
+	/** Numéro de dossier donné par le faux site à l'envoi automatique (ex. ISETB-7KQ2ZD), correctif 06. */
+	@Column(name = "numero_dossier", length = 20)
+	private String numeroDossier;
+
+	/** Date de la décision de l'établissement (acceptée, refusée, liste d'attente) lue par le surveillant. */
+	@Column(name = "date_decision")
+	private Instant dateDecision;
+
 	@UpdateTimestamp
 	@Column(name = "updated_at")
 	private Instant updatedAt;

@@ -162,7 +162,7 @@ private fun ContenuDetail(offreDetail: OffreDetail, jugement: Jugement?, maCandi
             )
             Spacer(modifier = Modifier.height(6.dp))
             Text(
-                text = "${offreDetail.etablissement.nom} · ${offreDetail.etablissement.ville}",
+                text = "${offreDetail.etablissement.nom} · ${offreDetail.ville}",
                 style = MaterialTheme.typography.bodyLarge,
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )

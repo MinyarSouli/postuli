@@ -1,12 +1,19 @@
 package com.postuli.backend.demosite;
 
+import com.postuli.backend.common.Libelles;
 import com.postuli.backend.common.RegleMetierException;
 import com.postuli.backend.common.RessourceIntrouvableException;
 import com.postuli.backend.demosite.dto.AppelVue;
 import com.postuli.backend.demosite.dto.CandidatureVue;
 import com.postuli.backend.demosite.dto.FormulaireAppel;
+import com.postuli.backend.demosite.dto.ResultatVue;
+import com.postuli.backend.offre.OffreRepository;
 import java.security.SecureRandom;
+import java.time.Instant;
 import java.time.LocalDate;
+import java.util.ArrayList;
+import java.util.Comparator;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import lombok.RequiredArgsConstructor;
@@ -28,6 +35,7 @@ public class DemoSiteService {
 	private final AppelDemoRepository appelRepository;
 	private final CandidatureDemoRepository candidatureRepository;
 	private final ApplicationEventPublisher evenements;
+	private final OffreRepository offreRepository;
 	private final SecureRandom aleatoire = new SecureRandom();
 
 	@Transactional(readOnly = true)
@@ -52,10 +60,13 @@ public class DemoSiteService {
 	 */
 	@Transactional
 	public AppelVue publierAppel(FormulaireAppel formulaire) {
+		// « Informatique » saisi alors que « informatique » existe : on garde l'écriture connue (pas de doublon)
+		String domaine = Libelles.versConnu(formulaire.getDomaine(), domainesConnus());
 		AppelDemo appel = new AppelDemo(formulaire.getSite(), formulaire.getTitre().trim(),
-				formulaire.getDomaine().trim(), formulaire.getTypeFormation().trim(), formulaire.getDateLimite(),
+				domaine, formulaire.getTypeFormation().trim(), formulaire.getDateLimite(),
 				formulaire.getDescription() == null || formulaire.getDescription().isBlank()
 						? null : formulaire.getDescription().trim());
+		appel.setVille(formulaire.getVille());
 		appel.getLicences().addAll(formulaire.listeLicences());
 		if (formulaire.getMoyenneMin() != null) {
 			appel.setMoyenneMin(formulaire.getMoyenneMin());
@@ -96,6 +107,41 @@ public class DemoSiteService {
 		return candidatureRepository.findBySiteAndNumero(site, numero)
 				.map(CandidatureVue::depuis)
 				.orElseThrow(() -> new RessourceIntrouvableException("Aucune candidature n° " + numero + "."));
+	}
+
+	/**
+	 * Domaines déjà connus (appels du faux site et offres de Postuli), sans doublon d'écriture, triés : proposés dans
+	 * le champ « Domaine » de /demo/admin, qui accepte aussi un domaine nouveau.
+	 */
+	@Transactional(readOnly = true)
+	public List<String> domainesConnus() {
+		List<String> tous = new ArrayList<>(appelRepository.domainesConnus());
+		tous.addAll(offreRepository.domainesConnus());
+		Map<String, String> parCle = new LinkedHashMap<>();
+		tous.stream().map(Libelles::propre).filter(d -> d != null).forEach(d -> parCle.putIfAbsent(Libelles.cle(d), d));
+		return parCle.values().stream().sorted(Comparator.comparing(Libelles::cle)).toList();
+	}
+
+	/**
+	 * Décision de l'établissement sur une candidature reçue (correctif 06), puis DecisionDemoEvent : le surveillant
+	 * lit tout de suite la page Résultats du site. Une décision peut être changée (la dernière compte).
+	 */
+	@Transactional
+	public void decider(String numero, DecisionDemo decision) {
+		CandidatureDemo candidature = candidatureRepository.findByNumero(numero)
+				.orElseThrow(() -> new RessourceIntrouvableException("Aucune candidature n° " + numero + "."));
+		candidature.setDecision(decision);
+		candidature.setDecideLe(Instant.now());
+		candidatureRepository.save(candidature);
+		evenements.publishEvent(new DecisionDemoEvent(candidature.getSite()));
+	}
+
+	/** Page publique Résultats d'un site : les candidatures décidées. */
+	@Transactional(readOnly = true)
+	public List<ResultatVue> resultats(SiteDemo site) {
+		return candidatureRepository.findBySiteAndDecisionIsNotNullOrderByDecideLeDesc(site).stream()
+				.map(ResultatVue::depuis)
+				.toList();
 	}
 
 	@Transactional(readOnly = true)

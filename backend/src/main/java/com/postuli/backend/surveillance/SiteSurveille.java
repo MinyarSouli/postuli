@@ -64,4 +64,11 @@ public class SiteSurveille {
 	 */
 	@Column(name = "url_formulaire")
 	private String urlFormulaire;
+
+	/**
+	 * Page publique des résultats de l'établissement (correctif 06), ex. /demo/iset-b/resultats : le surveillant y lit
+	 * les décisions par numéro de dossier. null si l'établissement n'en publie pas (vrais sites).
+	 */
+	@Column(name = "url_resultats")
+	private String urlResultats;
 }

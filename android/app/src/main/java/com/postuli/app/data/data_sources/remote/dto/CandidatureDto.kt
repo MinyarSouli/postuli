@@ -10,7 +10,11 @@ data class CandidatureDto(
     val statut: String,
     val scoreCalcule: Double?,
     val dateEnvoi: String?,
-    val updatedAt: String?
+    val updatedAt: String?,
+    /** Numéro de dossier du faux site (correctif 06). */
+    val numeroDossier: String? = null,
+    /** Instant ISO de la décision de l'établissement (correctif 06). */
+    val dateDecision: String? = null
 )
 
 /** Résumé de l'offre dans une candidature. */
@@ -65,6 +69,8 @@ fun CandidatureDto.toCandidatureEntity(etudiantId: Long, maintenant: Long): Cand
         dateEnvoi = dateEnvoi,
         syncStatus = SyncStatus.SYNCED,
         messageErreur = null,
-        lastFetchedAt = maintenant
+        lastFetchedAt = maintenant,
+        numeroDossier = numeroDossier,
+        dateDecision = dateDecision
     )
 }

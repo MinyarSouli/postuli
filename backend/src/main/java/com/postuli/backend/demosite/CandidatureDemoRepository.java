@@ -16,4 +16,11 @@ public interface CandidatureDemoRepository extends JpaRepository<CandidatureDemo
 	List<CandidatureDemo> findTop20ByOrderByRecueLeDesc();
 
 	boolean existsByNumero(String numero);
+
+	/** Candidature reçue par son numéro de dossier (décision prise sur /demo/admin). */
+	Optional<CandidatureDemo> findByNumero(String numero);
+
+	/** Page Résultats d'un site (correctif 06) : les candidatures décidées, la plus récente d'abord. */
+	@EntityGraph(attributePaths = "appel")
+	List<CandidatureDemo> findBySiteAndDecisionIsNotNullOrderByDecideLeDesc(SiteDemo site);
 }

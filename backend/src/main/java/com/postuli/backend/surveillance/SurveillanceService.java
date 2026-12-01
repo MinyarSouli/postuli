@@ -1,5 +1,6 @@
 package com.postuli.backend.surveillance;
 
+import com.postuli.backend.common.Libelles;
 import com.postuli.backend.common.RessourceIntrouvableException;
 import com.postuli.backend.common.SiteInjoignableException;
 import com.postuli.backend.demosite.AdressesFauxSite;
@@ -119,11 +120,14 @@ public class SurveillanceService {
 		if (changement) {
 			Long etablissementId = site.getEtablissement().getId();
 			boolean demo = fauxSite.estFauxSite(site.getUrl());
+			List<String> domaines = new ArrayList<>(offreRepository.domainesConnus());
+			List<String> villes = new ArrayList<>(offreRepository.villesConnues());
 			for (AppelDetecte appel : scraper.detecter(page, site.getMotsCles())) {
 				if (offreRepository.existsByEtablissementIdAndTitreIgnoreCase(etablissementId, appel.titre())) {
 					continue;
 				}
-				Offre offre = offreRepository.save(versOffre(appel, site, demo));
+				Offre offre = offreRepository.save(versOffre(appel, site, demo, domaines, villes));
+				domaines.add(offre.getDomaine());
 				if (offre.getStatut() == StatutOffre.OUVERTE) {
 					evenements.publishEvent(new OffreOuverteEvent(offre.getId()));
 				}
@@ -142,12 +146,19 @@ public class SurveillanceService {
 	 * recherche, sinon mastère professionnel) ; le domaine peut être « à préciser ». Conditions et pièces aux codes
 	 * inconnus sont ignorées plutôt qu'inventées.
 	 */
-	private static Offre versOffre(AppelDetecte appel, SiteSurveille site, boolean demo) {
+	private static Offre versOffre(AppelDetecte appel, SiteSurveille site, boolean demo, List<String> domaines,
+			List<String> villes) {
 		Offre offre = new Offre();
 		offre.setEtablissement(site.getEtablissement());
 		offre.setTitre(appel.titre());
 		offre.setType(devinerType(appel.typeTexte() != null ? appel.typeTexte() : appel.texte()));
-		offre.setDomaine(appel.domaine() == null || appel.domaine().isBlank() ? DOMAINE_A_PRECISER : appel.domaine());
+		// Domaine et ville ramenés à l'écriture déjà connue (« Informatique » → « informatique », correctif 06)
+		String domaine = Libelles.versConnu(appel.domaine(), domaines);
+		offre.setDomaine(domaine == null ? DOMAINE_A_PRECISER : domaine);
+		String ville = Libelles.versConnu(appel.ville(), villes);
+		// Même ville que l'établissement : rien à garder (repli sur l'établissement)
+		offre.setVille(ville == null || Libelles.cle(ville).equals(Libelles.cle(site.getEtablissement().getVille()))
+				? null : ville);
 		offre.setDateOuverture(appel.dateOuverture());
 		offre.setDateLimite(appel.dateLimite());
 		offre.setLienOfficiel(appel.lien() != null ? appel.lien() : site.getUrl());

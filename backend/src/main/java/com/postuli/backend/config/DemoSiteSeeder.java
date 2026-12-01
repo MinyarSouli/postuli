@@ -25,7 +25,9 @@ import org.springframework.transaction.annotation.Transactional;
  * - phase 17 : les établissements « ISET Démo A / B (fictif) », leur site surveillé (page des appels + formulaire)
  *   et la correspondance des champs de leurs formulaires (si l'établissement n'existe pas encore) ;
  * - correctif 03 : ISET Démo B a maintenant sa page d'appels ; une base créée avant (site B inactif, pointé sur le
- *   formulaire) est mise à niveau au démarrage.
+ *   formulaire) est mise à niveau au démarrage ;
+ * - correctif 06 : chaque site a sa page Résultats (/demo/iset-a/resultats, /demo/iset-b/resultats), ajoutée aussi
+ *   à une base créée avant.
  * Les adresses partent de postuli.demo.url-base (http://localhost:8080 par défaut) ; l'app remplace « localhost »
  * par l'adresse du PC qu'elle connaît.
  */
@@ -57,6 +59,7 @@ public class DemoSiteSeeder implements CommandLineRunner {
 		chargerAppels();
 		chargerFormulaires();
 		activerSiteB();
+		ajouterPagesResultats();
 	}
 
 	private void chargerAppels() {
@@ -98,6 +101,21 @@ public class DemoSiteSeeder implements CommandLineRunner {
 					site.setActif(true);
 					siteRepository.save(site);
 					log.info("Faux site ISET Démo : le site B surveille maintenant sa page d'appels.");
+				});
+	}
+
+	/** Correctif 06 : page Résultats de chaque site du faux site (base neuve ou créée avant). */
+	private void ajouterPagesResultats() {
+		siteRepository.findAll().stream()
+				.filter(site -> site.getUrlResultats() == null && site.getUrl() != null)
+				.forEach(site -> {
+					String segment = site.getUrl().startsWith(urlBase + "/demo/iset-a/") ? "iset-a"
+							: site.getUrl().startsWith(urlBase + "/demo/iset-b/") ? "iset-b" : null;
+					if (segment != null) {
+						site.setUrlResultats(urlBase + "/demo/" + segment + "/resultats");
+						siteRepository.save(site);
+						log.info("Faux site ISET Démo : page Résultats ajoutée au site {}.", site.getUrl());
+					}
 				});
 	}
 

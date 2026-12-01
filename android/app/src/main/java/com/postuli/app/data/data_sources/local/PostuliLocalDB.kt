@@ -20,7 +20,9 @@ import com.postuli.app.data.data_sources.local.entities.PendingOperationEntity
  * - version 2 (phase 11) : + dossier et pièces. Le passage 1 → 2 reconstruit la base (voir AppModule) :
  *   la version 1 ne contenait que le cache des offres, retéléchargé ensuite ;
  * - version 3 (phase 13) : + candidatures et file d'attente. Migration AUTOMATIQUE 2 → 3 (ajout de tables) :
- *   le dossier et les pièces pas encore envoyés sont gardés. Les schémas sont dans app/schemas/.
+ *   le dossier et les pièces pas encore envoyés sont gardés. Les schémas sont dans app/schemas/ ;
+ * - version 4 (correctif 06) : + ville de l'offre, numéro de dossier et date de décision des candidatures.
+ *   Migration AUTOMATIQUE 3 → 4 (ajout de colonnes facultatives) : rien n'est perdu.
  */
 @Database(
     entities = [
@@ -30,9 +32,9 @@ import com.postuli.app.data.data_sources.local.entities.PendingOperationEntity
         CandidatureEntity::class,
         PendingOperationEntity::class
     ],
-    version = 3,
+    version = 4,
     exportSchema = true,
-    autoMigrations = [AutoMigration(from = 2, to = 3)]
+    autoMigrations = [AutoMigration(from = 2, to = 3), AutoMigration(from = 3, to = 4)]
 )
 abstract class PostuliLocalDB : RoomDatabase() {
     abstract val offreDao: OffreDao

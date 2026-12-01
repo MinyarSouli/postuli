@@ -81,7 +81,7 @@ fun OffreListItem(
             Spacer(modifier = Modifier.height(8.dp))
             LigneIcone(
                 icone = Icons.Outlined.LocationOn,
-                texte = "${offre.etablissement.nom} · ${offre.etablissement.ville}"
+                texte = "${offre.etablissement.nom} · ${offre.ville}"
             )
             Spacer(modifier = Modifier.height(4.dp))
             Row(horizontalArrangement = Arrangement.spacedBy(16.dp)) {

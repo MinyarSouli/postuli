@@ -27,7 +27,8 @@ import org.springframework.web.bind.annotation.ResponseStatus;
  * - /demo/iset-a/appels et /demo/iset-b/appels : liste des appels, avec leurs conditions (pages lues par le surveillant) ;
  * - /demo/iset-a/candidature et /demo/iset-b/candidature : même formulaire, noms de champs différents ;
  * - /demo/{site}/confirmation/{numero} : la candidature reçue ;
- * - /demo/admin : publier un appel et voir les dernières candidatures.
+ * - /demo/{site}/resultats : décisions de l'établissement (numéro de dossier, décision), lues par le surveillant ;
+ * - /demo/admin : publier un appel, voir les dernières candidatures et décider (accepter, refuser, liste d'attente).
  * Aucune logique métier ici : le contrôleur valide le formulaire et appelle DemoSiteService.
  */
 @Controller
@@ -117,6 +118,18 @@ public class DemoSiteController {
 		return "demo/candidature-b";
 	}
 
+	// --- Résultats (correctif 06) ---
+
+	/** Page publique des décisions de l'établissement, lue par le surveillant. */
+	@GetMapping("/demo/{segment}/resultats")
+	public String resultats(@PathVariable String segment, Model model) {
+		SiteDemo site = SiteDemo.depuisSegment(segment)
+				.orElseThrow(() -> new RessourceIntrouvableException("Site inconnu : " + segment + "."));
+		model.addAttribute("site", site);
+		model.addAttribute("resultats", service.resultats(site));
+		return "demo/resultats";
+	}
+
 	// --- Confirmation ---
 
 	@GetMapping("/demo/{segment}/confirmation/{numero}")
@@ -144,9 +157,19 @@ public class DemoSiteController {
 		return "redirect:/demo/admin?publie";
 	}
 
+	/** Accepter, refuser ou mettre en liste d'attente une candidature reçue (correctif 06). */
+	@PostMapping("/demo/admin/candidatures/{numero}/decision")
+	public String decider(@PathVariable String numero, @RequestParam DecisionDemo decision) {
+		service.decider(numero, decision);
+		return "redirect:/demo/admin?decide";
+	}
+
 	private String afficherAdmin(FormulaireAppel formulaire, Model model) {
 		model.addAttribute("formulaire", formulaire);
 		model.addAttribute("sites", SiteDemo.values());
+		model.addAttribute("gouvernorats", GouvernoratsTunisie.LISTE);
+		model.addAttribute("domainesConnus", service.domainesConnus());
+		model.addAttribute("decisions", DecisionDemo.values());
 		model.addAttribute("cibles", List.of(CibleCondition.MOY_GENERALE, CibleCondition.MOY_L1, CibleCondition.MOY_L2,
 				CibleCondition.MOY_L3));
 		model.addAttribute("typesPieces", TypeDocument.values());

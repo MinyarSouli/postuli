@@ -4,6 +4,8 @@
 <body>
 <header th:replace="~{demo/fragments :: bandeau('ISET Démo · administration', '')}"></header>
 <main>
+  <p class="succes" th:if="${param.decide}">Décision enregistrée. Le surveillant de Postuli lit la page Résultats
+    tout de suite : l'étudiante est notifiée en quelques secondes.</p>
   <p class="succes" th:if="${param.publie}">Appel publié. Le surveillant de Postuli lit la page des appels tout de suite :
     l'offre arrive dans l'app en quelques secondes.</p>
 
@@ -23,8 +25,19 @@
       </div>
       <div class="champ">
         <label for="domaine">Domaine</label>
-        <input id="domaine" type="text" th:field="*{domaine}">
+        <!-- Domaines déjà connus proposés ; on peut aussi en saisir un nouveau (correctif 06) -->
+        <input id="domaine" type="text" list="domaines-connus" th:field="*{domaine}">
+        <datalist id="domaines-connus">
+          <option th:each="d : ${domainesConnus}" th:value="${d}"></option>
+        </datalist>
         <div class="erreur" th:if="${#fields.hasErrors('domaine')}" th:errors="*{domaine}"></div>
+      </div>
+      <div class="champ">
+        <label for="ville">Ville (gouvernorat)</label>
+        <select id="ville" th:field="*{ville}">
+          <option th:each="g : ${gouvernorats}" th:value="${g}" th:text="${g}">Tunis</option>
+        </select>
+        <div class="erreur" th:if="${#fields.hasErrors('villeValide')}" th:errors="*{villeValide}"></div>
       </div>
       <div class="champ">
         <label for="typeFormation">Type de formation</label>
@@ -101,10 +114,11 @@
     <h2>Appels publiés</h2>
     <p th:if="${#lists.isEmpty(appels)}">Aucun appel.</p>
     <table th:unless="${#lists.isEmpty(appels)}">
-      <tr><th>Site</th><th>Titre</th><th>Date limite</th><th>État</th></tr>
+      <tr><th>Site</th><th>Titre</th><th>Ville</th><th>Date limite</th><th>État</th></tr>
       <tr th:each="appel : ${appels}">
         <td th:text="${appel.site}">ISET Démo A</td>
         <td th:text="${appel.titre}">Titre</td>
+        <td th:text="${appel.ville} ?: '—'">Tunis</td>
         <td th:text="${#temporals.format(appel.dateLimite, 'dd/MM/yyyy')}">01/01/2027</td>
         <td th:text="${appel.ouvert} ? 'Ouvert' : 'Clôturé'">Ouvert</td>
       </tr>
@@ -115,14 +129,26 @@
     <h2>Dernières candidatures reçues</h2>
     <p th:if="${#lists.isEmpty(candidatures)}">Aucune candidature.</p>
     <table th:unless="${#lists.isEmpty(candidatures)}">
-      <tr><th>Numéro</th><th>Site</th><th>Appel</th><th>Reçue le</th></tr>
+      <tr><th>Numéro</th><th>Site</th><th>Appel</th><th>Reçue le</th><th>Décision</th></tr>
       <tr th:each="c : ${candidatures}">
         <td><a th:href="@{/demo/{s}/confirmation/{n}(s=${c.segment}, n=${c.numero})}" th:text="${c.numero}">N°</a></td>
         <td th:text="${c.site}">ISET Démo A</td>
         <td th:text="${c.appelTitre}">Appel</td>
         <td th:text="${c.recueLe}">01/01/2027</td>
+        <td>
+          <span th:if="${c.decision}" th:text="${c.decision + ' (' + c.decideLe + ')'}">Acceptée</span>
+          <!-- Décision de l'établissement (correctif 06) : publiée sur la page Résultats du site -->
+          <form class="decision" method="post" th:each="d : ${decisions}"
+                th:action="@{/demo/admin/candidatures/{n}/decision(n=${c.numero})}">
+            <input type="hidden" name="decision" th:value="${d}">
+            <button type="submit" th:text="${d.action}">Accepter</button>
+          </form>
+        </td>
       </tr>
     </table>
+    <p>Pages publiques des résultats :
+      <a th:href="@{/demo/iset-a/resultats}">ISET Démo A</a> ·
+      <a th:href="@{/demo/iset-b/resultats}">ISET Démo B</a></p>
   </div>
 </main>
 </body>

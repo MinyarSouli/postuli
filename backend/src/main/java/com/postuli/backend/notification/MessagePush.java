@@ -11,4 +11,5 @@ public record MessagePush(String titre, String corps, Map<String, String> donnee
 	public static final String NOUVELLE_OFFRE = "NOUVELLE_OFFRE";
 	public static final String RAPPEL_DATE_LIMITE = "RAPPEL_DATE_LIMITE";
 	public static final String ENVOI_CONFIRME = "ENVOI_CONFIRME";
+	public static final String DECISION = "DECISION";
 }

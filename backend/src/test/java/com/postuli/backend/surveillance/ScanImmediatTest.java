@@ -6,6 +6,7 @@ import static org.mockito.Mockito.when;
 
 import com.postuli.backend.common.SiteInjoignableException;
 import com.postuli.backend.demosite.AppelDemoPublieEvent;
+import com.postuli.backend.demosite.DecisionDemoEvent;
 import com.postuli.backend.demosite.SiteDemo;
 import java.util.List;
 import org.junit.jupiter.api.Test;
@@ -14,7 +15,8 @@ import org.junit.jupiter.api.Test;
 class ScanImmediatTest {
 
 	private final SurveillanceService surveillance = mock(SurveillanceService.class);
-	private final ScanImmediat scanImmediat = new ScanImmediat(surveillance);
+	private final ResultatsService resultats = mock(ResultatsService.class);
+	private final ScanImmediat scanImmediat = new ScanImmediat(surveillance, resultats);
 
 	@Test
 	void appelPublie_scanneChaqueSiteDuFauxSite_memeSiUnSiteNeRepondPas() {
@@ -25,5 +27,14 @@ class ScanImmediatTest {
 
 		verify(surveillance).scanner(4L);
 		verify(surveillance).scanner(5L);
+	}
+
+	@Test
+	void decisionPrise_litLaPageResultatsDuSite() {
+		when(surveillance.idsSitesDemo(SiteDemo.ISET_A)).thenReturn(List.of(2L));
+
+		scanImmediat.decisionPrise(new DecisionDemoEvent(SiteDemo.ISET_A));
+
+		verify(resultats).scanner(2L);
 	}
 }

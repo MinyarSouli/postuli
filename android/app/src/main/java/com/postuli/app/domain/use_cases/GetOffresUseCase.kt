@@ -11,6 +11,7 @@ import com.postuli.app.domain.models.FiltresOffres
 import com.postuli.app.domain.models.OffreJugee
 import com.postuli.app.domain.models.OffresEnCache
 import com.postuli.app.domain.models.classerParScore
+import com.postuli.app.domain.models.libellesDistincts
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.combine
@@ -51,8 +52,10 @@ class GetOffresUseCase @Inject constructor(
             val resultat: Resource<OffresEnCache> = Resource.Success(
                 OffresEnCache(
                     offres = if (filtres.classerParScore) classerParScore(jugees) else jugees,
-                    domainesDisponibles = valeursDistinctes(toutes.mapNotNull { it.domaine }),
-                    villesDisponibles = valeursDistinctes(toutes.map { it.etablissement.ville }),
+                    // Construites à partir des offres reçues : une nouvelle ville ou un nouveau domaine apparaît
+                    // tout seul, sans doublon d'écriture (correctif 06)
+                    domainesDisponibles = libellesDistincts(toutes.map { it.domaine }),
+                    villesDisponibles = libellesDistincts(toutes.map { it.ville }),
                     misAJourLe = derniereMiseAJour?.let { Instant.ofEpochMilli(it) }
                 )
             )
@@ -60,10 +63,4 @@ class GetOffresUseCase @Inject constructor(
         }
             .onStart { emit(Resource.Loading()) }
             .catch { emit(Resource.Error("Impossible de lire les offres enregistrées sur le téléphone.")) }
-
-    /** Valeurs sans doublon (majuscules ignorées), triées, pour les menus Domaine et Ville. */
-    private fun valeursDistinctes(valeurs: List<String>): List<String> =
-        valeurs.filter { it.isNotBlank() }
-            .distinctBy { it.lowercase() }
-            .sortedBy { it.lowercase() }
 }

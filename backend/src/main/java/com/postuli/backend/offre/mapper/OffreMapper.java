@@ -1,5 +1,6 @@
 package com.postuli.backend.offre.mapper;
 
+import com.postuli.backend.common.Libelles;
 import com.postuli.backend.offre.ConditionOffre;
 import com.postuli.backend.offre.Etablissement;
 import com.postuli.backend.offre.Offre;
@@ -27,6 +28,7 @@ public class OffreMapper {
 				offre.getTitre(),
 				offre.getType(),
 				offre.getDomaine(),
+				offre.villeEffective(),
 				new EtablissementResumeDto(etablissement.getId(), etablissement.getNom(), etablissement.getVille()),
 				offre.getNbPlaces(),
 				offre.getDateOuverture(),
@@ -42,6 +44,7 @@ public class OffreMapper {
 				offre.getTitre(),
 				offre.getType(),
 				offre.getDomaine(),
+				offre.villeEffective(),
 				new EtablissementDto(etablissement.getId(), etablissement.getNom(), etablissement.getVille(),
 						etablissement.getSiteWeb()),
 				offre.getNbPlaces(),
@@ -72,7 +75,8 @@ public class OffreMapper {
 		offre.setEtablissement(etablissement);
 		offre.setTitre(requete.titre().trim());
 		offre.setType(requete.type());
-		offre.setDomaine(requete.domaine().trim());
+		offre.setDomaine(Libelles.propre(requete.domaine()));
+		offre.setVille(Libelles.propre(requete.ville()));
 		offre.setNbPlaces(requete.nbPlaces());
 		offre.setDateOuverture(requete.dateOuverture());
 		offre.setDateLimite(requete.dateLimite());

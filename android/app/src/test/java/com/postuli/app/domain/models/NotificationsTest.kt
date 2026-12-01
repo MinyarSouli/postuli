@@ -26,11 +26,22 @@ class NotificationsTest {
     }
 
     @Test
-    fun `preferences - chaque liste remplie doit correspondre, une liste vide ne filtre pas`() {
+    fun `preferences - domaine obligatoire, types et villes - liste vide ne filtre pas`() {
         assertTrue(correspondAuxPreferences(offre, Dossier(domaines = listOf("informatique"), villes = listOf(" NABEUL "))))
-        assertTrue(correspondAuxPreferences(offre, Dossier(typesSouhaites = listOf(TypeOffre.MASTERE_PRO))))
+        assertTrue(correspondAuxPreferences(offre, Dossier(domaines = listOf("INFORMATIQUE"))))
+        // Correctif 06 : sans domaine choisi, pas de notification, même si le type correspond
+        assertFalse(correspondAuxPreferences(offre, Dossier(typesSouhaites = listOf(TypeOffre.MASTERE_PRO))))
         assertFalse(correspondAuxPreferences(offre, Dossier(domaines = listOf("informatique"), typesSouhaites = listOf(TypeOffre.INGENIEUR))))
-        assertFalse(correspondAuxPreferences(offre, Dossier(villes = listOf("Tunis"))))
+        assertFalse(correspondAuxPreferences(offre, Dossier(domaines = listOf("informatique"), villes = listOf("Tunis"))))
+    }
+
+    @Test
+    fun `preferences - nouveau domaine notifie seulement s'il a ete ajoute, ville de l'offre, accents ignores`() {
+        val reseaux = offre.copy(domaine = "Réseaux et télécommunications", ville = "Kébili")
+        assertFalse(correspondAuxPreferences(reseaux, Dossier(domaines = listOf("informatique"))))
+        assertTrue(correspondAuxPreferences(reseaux, Dossier(domaines = listOf("reseaux et telecommunications"))))
+        assertTrue(correspondAuxPreferences(reseaux, Dossier(domaines = listOf("Réseaux et télécommunications"), villes = listOf("kebili"))))
+        assertFalse(correspondAuxPreferences(reseaux, Dossier(domaines = listOf("Réseaux et télécommunications"), villes = listOf("Nabeul"))))
     }
 
     private fun candidature(offreId: Long, joursRestants: Long?, statut: StatutCandidature = StatutCandidature.A_ENVOYER) =

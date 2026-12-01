@@ -9,6 +9,7 @@ import com.postuli.app.domain.models.SyncStatus
 import com.postuli.app.domain.use_cases.GetCandidaturesUseCase
 import com.postuli.app.domain.use_cases.GetDossierUseCase
 import com.postuli.app.domain.use_cases.GetEtudiantConnecteUseCase
+import com.postuli.app.domain.use_cases.RafraichirCandidaturesUseCase
 import com.postuli.app.domain.use_cases.SeDeconnecterUseCase
 import com.postuli.app.domain.use_cases.VerifierNouvellesOffresUseCase
 import dagger.hilt.android.lifecycle.HiltViewModel
@@ -18,7 +19,8 @@ import javax.inject.Inject
 
 /**
  * Affiche l'étudiante connectée (lue sur le téléphone, donc aussi hors ligne) et gère la déconnexion.
- * Correctif 03 : « Vérifier maintenant » lance tout de suite la vérification des nouvelles offres.
+ * Correctif 03 : « Vérifier maintenant » lance tout de suite la vérification des nouvelles offres
+ * (et, depuis le correctif 06, relit le statut des candidatures).
  */
 @HiltViewModel
 class ProfilViewModel @Inject constructor(
@@ -26,7 +28,8 @@ class ProfilViewModel @Inject constructor(
     private val seDeconnecterUseCase: SeDeconnecterUseCase,
     private val getDossierUseCase: GetDossierUseCase,
     private val getCandidaturesUseCase: GetCandidaturesUseCase,
-    private val verifierNouvellesOffresUseCase: VerifierNouvellesOffresUseCase
+    private val verifierNouvellesOffresUseCase: VerifierNouvellesOffresUseCase,
+    private val rafraichirCandidaturesUseCase: RafraichirCandidaturesUseCase
 ) : ViewModel() {
 
     private var dossierEnAttente = false
@@ -79,6 +82,8 @@ class ProfilViewModel @Inject constructor(
 
     fun verifierMaintenant() {
         if (_state.value.verificationEnCours) return
+        // Correctif 06 : statuts des candidatures relus en même temps (décisions notifiées par la synchronisation)
+        rafraichirCandidaturesUseCase(forcer = true).launchIn(viewModelScope)
         verifierNouvellesOffresUseCase().onEach { result ->
             _state.value = when (result) {
                 is Resource.Loading -> _state.value.copy(verificationEnCours = true, messageVerification = "")

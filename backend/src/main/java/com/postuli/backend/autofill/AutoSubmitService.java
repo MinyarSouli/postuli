@@ -95,6 +95,8 @@ public class AutoSubmitService {
 
 		candidature.setStatut(StatutCandidature.ENVOYEE_CONFIRMEE);
 		candidature.setDateEnvoi(Instant.now());
+		// Gardé pour retrouver la décision sur la page Résultats du faux site (correctif 06)
+		candidature.setNumeroDossier(numero);
 		Candidature enregistree = candidatureRepository.saveAndFlush(candidature);
 		evenements.publishEvent(new EnvoiConfirmeEvent(enregistree.getId()));
 		log.info("Candidature {} envoyée automatiquement (dossier {} sur le faux site).", enregistree.getId(), numero);

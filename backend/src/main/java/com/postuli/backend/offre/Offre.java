@@ -58,6 +58,13 @@ public class Offre {
 	@Column(nullable = false)
 	private String domaine;
 
+	/**
+	 * Ville de l'offre (correctif 06), quand elle diffère de celle de l'établissement (ex. appel du faux site publié
+	 * pour Sfax) ; null = ville de l'établissement. Les offres d'avant le correctif gardent donc leur ville.
+	 */
+	@Column(length = 100)
+	private String ville;
+
 	@Column(name = "nb_places")
 	private Integer nbPlaces;
 
@@ -99,6 +106,11 @@ public class Offre {
 	@UpdateTimestamp
 	@Column(name = "updated_at")
 	private Instant updatedAt;
+
+	/** La ville affichée et filtrée : celle de l'offre, sinon celle de l'établissement. */
+	public String villeEffective() {
+		return ville != null && !ville.isBlank() ? ville : etablissement.getVille();
+	}
 
 	/** Ajoute une condition en remplissant les deux côtés de la relation. */
 	public void addCondition(ConditionOffre condition) {

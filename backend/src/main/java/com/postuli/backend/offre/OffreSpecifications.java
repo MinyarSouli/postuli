@@ -42,7 +42,10 @@ public final class OffreSpecifications {
 				conditions.add(cb.equal(root.get("type"), type));
 			}
 			if (estRenseigne(ville)) {
-				conditions.add(cb.equal(cb.lower(root.get("etablissement").get("ville")), ville.trim().toLowerCase()));
+				// Ville de l'offre, sinon celle de l'établissement (correctif 06)
+				conditions.add(cb.equal(
+						cb.lower(cb.coalesce(root.<String>get("ville"), root.get("etablissement").<String>get("ville"))),
+						ville.trim().toLowerCase()));
 			}
 			return cb.and(conditions.toArray(Predicate[]::new));
 		};

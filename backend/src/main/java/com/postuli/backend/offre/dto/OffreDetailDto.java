@@ -19,6 +19,8 @@ public record OffreDetailDto(
 		String titre,
 		TypeOffre type,
 		String domaine,
+		/** Ville de l'offre, ou à défaut celle de l'établissement (correctif 06). */
+		String ville,
 		EtablissementDto etablissement,
 		Integer nbPlaces,
 		LocalDate dateOuverture,

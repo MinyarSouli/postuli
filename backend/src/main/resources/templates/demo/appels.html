@@ -15,6 +15,7 @@
             th:text="${appel.ouvert} ? 'Ouvert' : 'Clôturé'">Ouvert</span>
       <span class="appel-type" th:text="${appel.typeFormation}">Mastère</span> ·
       domaine <span class="appel-domaine" th:text="${appel.domaine}">informatique</span>
+      <th:block th:if="${appel.ville}"> · <span class="appel-ville" th:text="${appel.ville}">Tunis</span></th:block>
     </p>
     <p>Candidatures du <time class="appel-date-ouverture" th:attr="datetime=${appel.dateOuverture}"
                              th:text="${#temporals.format(appel.dateOuverture, 'dd/MM/yyyy')}">01/12/2026</time>

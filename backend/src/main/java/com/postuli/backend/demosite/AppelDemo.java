@@ -51,6 +51,10 @@ public class AppelDemo {
 	@Column(nullable = false, length = 100)
 	private String domaine;
 
+	/** Gouvernorat de la formation (correctif 06) ; null pour les appels publiés avant. */
+	@Column(length = 100)
+	private String ville;
+
 	/** Texte libre, ex. « Mastère professionnel ». */
 	@Column(name = "type_formation", nullable = false, length = 100)
 	private String typeFormation;
