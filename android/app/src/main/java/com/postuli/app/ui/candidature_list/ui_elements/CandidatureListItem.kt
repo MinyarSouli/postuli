@@ -128,6 +128,8 @@ private fun EtatSynchronisation(candidature: Candidature) {
     }
 }
 
+// FlowRow fait encore partie des API « expérimentales » de Compose : son usage doit être accepté explicitement
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun Actions(
     candidature: Candidature,
